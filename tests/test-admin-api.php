@@ -519,8 +519,8 @@ $sa->register_rest_routes();
 
 $expected_routes = array(
 	'def-core/v1/setup/status::GET',
-	'def-core/v1/setup/setting/(?P<key>[a-z_]+)::GET',
-	'def-core/v1/setup/setting/(?P<key>[a-z_]+)::POST',
+	'def-core/v1/setup/setting/(?P<key>[a-z0-9_]+)::GET',
+	'def-core/v1/setup/setting/(?P<key>[a-z0-9_]+)::POST',
 	'def-core/v1/setup/test-connection::GET',
 	'def-core/v1/setup/users::GET',
 	'def-core/v1/setup/user-role::POST',
@@ -533,6 +533,27 @@ foreach ( $expected_routes as $route ) {
 		isset( $_wp_test_rest_routes[ $route ] ),
 		"route registered: $route"
 	);
+}
+
+// Every setting the allowlist holds is reachable through the setting route (the
+// handlers are called directly below, so only this checks the route's own pattern).
+echo "\n[1b] Every allowlisted setting matches the setting route\n";
+$allowlist      = Widrow_AI_Admin_API::get_setting_allowlist();
+$setting_routes = array_filter(
+	array_keys( $_wp_test_rest_routes ),
+	function ( $route ) {
+		return false !== strpos( $route, '/setup/setting/' );
+	}
+);
+assert_equals( 2, count( $setting_routes ), 'the setting route is registered for GET and POST' );
+foreach ( $setting_routes as $route ) {
+	$pattern = '#^' . substr( $route, 0, strrpos( $route, '::' ) ) . '$#';
+	foreach ( array_keys( $allowlist ) as $key ) {
+		assert_true(
+			1 === preg_match( $pattern, 'def-core/v1/setup/setting/' . $key ),
+			"$key matches $route"
+		);
+	}
 }
 
 // All routes have permission callbacks.
