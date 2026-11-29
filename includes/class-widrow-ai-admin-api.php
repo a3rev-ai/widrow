@@ -419,14 +419,14 @@ final class Widrow_AI_Admin_API {
 		) );
 
 		// GET /setup/setting/{key}
-		register_rest_route( self::REST_NAMESPACE, '/setup/setting/(?P<key>[a-z_]+)', array(
+		register_rest_route( self::REST_NAMESPACE, '/setup/setting/(?P<key>[a-z0-9_]+)', array(
 			'methods'             => 'GET',
 			'permission_callback' => array( $this, 'permission_check' ),
 			'callback'            => array( $this, 'rest_get_setting' ),
 		) );
 
 		// POST /setup/setting/{key}
-		register_rest_route( self::REST_NAMESPACE, '/setup/setting/(?P<key>[a-z_]+)', array(
+		register_rest_route( self::REST_NAMESPACE, '/setup/setting/(?P<key>[a-z0-9_]+)', array(
 			'methods'             => 'POST',
 			'permission_callback' => array( $this, 'permission_check' ),
 			'callback'            => array( $this, 'rest_update_setting' ),
