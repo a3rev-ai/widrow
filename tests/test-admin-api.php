@@ -538,8 +538,7 @@ foreach ( $expected_routes as $route ) {
 // Every setting the allowlist holds is reachable through the setting route (the
 // handlers are called directly below, so only this checks the route's own pattern).
 echo "\n[1b] Every allowlisted setting matches the setting route\n";
-$allowlist_prop = new ReflectionProperty( 'Widrow_AI_Admin_API', 'setting_allowlist' );
-$allowlist_prop->setAccessible( true );
+$allowlist      = Widrow_AI_Admin_API::get_setting_allowlist();
 $setting_routes = array_filter(
 	array_keys( $_wp_test_rest_routes ),
 	function ( $route ) {
@@ -549,7 +548,7 @@ $setting_routes = array_filter(
 assert_equals( 2, count( $setting_routes ), 'the setting route is registered for GET and POST' );
 foreach ( $setting_routes as $route ) {
 	$pattern = '#^' . substr( $route, 0, strrpos( $route, '::' ) ) . '$#';
-	foreach ( array_keys( $allowlist_prop->getValue() ) as $key ) {
+	foreach ( array_keys( $allowlist ) as $key ) {
 		assert_true(
 			1 === preg_match( $pattern, 'def-core/v1/setup/setting/' . $key ),
 			"$key matches $route"

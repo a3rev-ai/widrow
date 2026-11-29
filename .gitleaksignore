@@ -7,4 +7,4 @@
 tests/browser/harness-artifact-share.js:generic-api-key:35
 tests/test-wordfence-allowlist.php:generic-api-key:117
 # The literal placeholder test_api_key_12345.
-tests/test-admin-api.php:generic-api-key:598
+tests/test-admin-api.php:generic-api-key:619
