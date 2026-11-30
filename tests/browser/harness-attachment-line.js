@@ -28,7 +28,7 @@
  *   printf '\tfunction attachmentPrompt() {\n\t\treturn t("analyzeFiles", "Please analyze the attached file(s).");\n\t}\n' > /tmp/old.js
  *   ATTACHMENT_PROMPT=/tmp/old.js node tests/browser/harness-attachment-line.js
  *
- * 16 checks.
+ * 17 checks.
  */
 const extract = require('./extract');
 const PROMPT = extract.attachmentPrompt();
@@ -96,6 +96,10 @@ is('a mix of one and one: pictures first even when the file was attached first',
 is('a picture is a picture by its type, not its name — a .png that is not an image is a file',
 	attachmentPrompt([doc('garden.png', 'application/octet-stream')]),
 	'Please read the attached file: garden.png.');
+
+is('an SVG is a file, never a picture',
+	attachmentPrompt([doc('logo.svg', 'image/svg+xml')]),
+	'Please read the attached file: logo.svg.');
 
 is('an attachment with no type at all is a file',
 	attachmentPrompt([doc('scan', '')]),

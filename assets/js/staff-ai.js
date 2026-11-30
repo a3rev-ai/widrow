@@ -351,7 +351,7 @@ function t(key, fallback) {
 
 	const UPLOAD_EXT_TO_MIME = {
 		'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-		'.gif': 'image/gif', '.webp': 'image/webp',
+		'.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml',
 		'.pdf': 'application/pdf', '.txt': 'text/plain',
 		'.md': 'text/markdown', '.csv': 'text/csv',
 		'.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -2481,8 +2481,9 @@ function t(key, fallback) {
 		}
 
 		// Generate thumbnail for images: the chip's data: URL, then the companion
-		// the upload declares (8.0.0) — the rail waits on it before init.
-		if (!error && file.type && file.type.startsWith('image/') && file.size < 20 * 1024 * 1024) {
+		// the upload declares (8.0.0) — the rail waits on it before init. An SVG
+		// is a file, never a picture: no preview, no companion.
+		if (!error && file.type && file.type.startsWith('image/') && file.type !== 'image/svg+xml' && file.size < 20 * 1024 * 1024) {
 			entry.thumbnailReady = new Promise(function(resolve) {
 				var reader = new FileReader();
 				reader.onload = function(e) {
@@ -3641,7 +3642,7 @@ function t(key, fallback) {
 		(attachments || []).forEach(function(att) {
 			var name = att && att.name ? String(att.name).replace(/[\u0000-\u001F\u007F-\u009F]+/g, ' ') : '';
 			if (!name) return;
-			if (att.type && att.type.startsWith('image/')) pictures.push(name);
+			if (att.type && att.type.startsWith('image/') && att.type !== 'image/svg+xml') pictures.push(name);
 			else files.push(name);
 		});
 
