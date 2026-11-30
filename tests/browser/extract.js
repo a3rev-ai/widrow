@@ -188,6 +188,19 @@ function uploadRail() {
 		'UPLOAD_RAIL');
 }
 
+// The composer's staging: the extension map, validateFile, stageFile and the
+// staged chips/tiles, up to the upload rail.
+function uploadStaging() {
+	return slice('upload staging',
+		l => l.startsWith('\tconst UPLOAD_EXT_TO_MIME = {'),
+		l => l.startsWith('\t// Retry config for blob uploads'),
+		['UPLOAD_EXT_TO_MIME'], 'UPLOAD_STAGING')
+		+ '\n' + slice('upload staging',
+		l => l.startsWith('\tfunction getFileExtension(filename) {'),
+		l => l.startsWith('\tasync function uploadSingleFile(entry) {'),
+		['function validateFile', 'function stageFile', 'function renderStagedFiles'], 'UPLOAD_STAGING_FNS');
+}
+
 function installedShare() {
 	return slice('installed share',
 		l => l.includes('// An iPhone or iPad, installed or in Safari.'),
@@ -643,7 +656,7 @@ function stubMatchMedia(w) {
 }
 
 module.exports = { REPO, stubMatchMedia, JS_PATH, CC_PATH, VOICE_PATH, ADMIN_PATH, creator, DRAFT_CARDS_PATH, TEMPLATE_PATH, slice, element, pageShell, consoleMenu, projects, projectChip, memories, installedShare, toolOutputCard,
-	chatAttachments, uploadRail, attachmentPrompt, displayText, conversationList,
+	chatAttachments, uploadRail, uploadStaging, attachmentPrompt, displayText, conversationList,
 	usage, integrations, documentViewer, documents, artifacts, artifactFrame, cssRules, mediaBlock, ruleBody, RULE_START,
 	setupAssistantCollapse, DRAWER_JS_PATH, release, askEntry, askEntryCalls, buildAskEntry, pushAskEntry,
 	staffAiStream, scrollArrow, customerChatStream, scheduled,

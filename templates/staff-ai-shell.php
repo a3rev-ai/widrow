@@ -519,7 +519,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</div>
 				<!-- Hidden file input -->
 				<input type="file" id="uploadFileInput" class="sr-only" multiple
-					accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.csv,.docx,.xlsx" />
+					accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.pdf,.txt,.md,.csv,.docx,.xlsx" />
 				<!-- A change waiting for confirmation (DEF S8): filled by showConfirmChip(). -->
 				<div class="confirm-chips" id="confirmChips" aria-live="polite"></div>
 				<div class="composer-wrapper">
@@ -934,7 +934,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		?>,
 		upload: {
 			allowedExtensions: <?php echo wp_json_encode( array(
-				'.png', '.jpg', '.jpeg', '.gif', '.webp',
+				'.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg',
 				'.pdf', '.txt', '.md', '.csv', '.docx', '.xlsx',
 			) ); ?>
 		},

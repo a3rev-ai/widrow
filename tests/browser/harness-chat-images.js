@@ -26,8 +26,11 @@
  *     and the picture uploads; a file with no companion inits exactly as before;
  *     a companion PUT that fails costs nothing; the original's PUT failing still
  *     fails the upload.
+ *  3. Staging (11.6.8): a .svg is accepted and uploads as image/svg+xml, and is
+ *     a file chip in the composer and the sent turn, never a picture; a .png
+ *     still stages as a picture; an unknown extension is still refused.
  *
- * 17 checks.
+ * 23 checks.
  */
 const { JSDOM, VirtualConsole } = require('jsdom');
 const quiet = new VirtualConsole();
@@ -246,6 +249,66 @@ function entryFor(w, name, size, thumbnail) {
 	await t.api.uploadSingleFile(entry);
 	check('the original\'s PUT failing still fails the upload, and no commit is attempted',
 		entry.status === 'failed' && t.calls.api.length === 1, JSON.stringify({ status: entry.status, api: t.calls.api.length }));
+
+	// ── 3. staging: an SVG is attached as a file, never shown as a picture ──
+	const tpl = extract.templateSource();
+	const allowed = JSON.parse('[' + tpl.match(/allowedExtensions: <\?php echo wp_json_encode\( array\(([^)]*)\)/)[1].replace(/'/g, '"').replace(/,\s*$/, '') + ']');
+	const accept = tpl.match(/id="uploadFileInput"[^>]*accept="([^"]*)"/)[1].split(',');
+	check('the attach list and the file chooser both take .svg',
+		allowed.indexOf('.svg') !== -1 && accept.indexOf('.svg') !== -1, JSON.stringify({ allowed, accept }));
+
+	function bootStaging() {
+		const dom = new JSDOM('<!doctype html><html><body><div id="stagedFiles"></div><div id="messagesContainer"></div></body></html>',
+			{ url: 'https://e.test/staff-ai/', pretendToBeVisual: true, virtualConsole: quiet });
+		const w = dom.window, d = w.document;
+		const calls = { errors: [], uploads: [] };
+		const api = new w.Function(
+			'window', 'document', 'Image', 'FileReader', 'stagedArea', 'UPLOAD_ALLOWED_EXT', 'showError', 'hideError',
+			'updateSendButton', 'uploadSingleFile', 't', 'escapeHtml',
+			'var stagedFiles = []; var uploadIdCounter = 0;\n' + extract.uploadStaging()
+				+ '\nreturn { stageFile: stageFile, getMimeFromExtension: getMimeFromExtension, staged: function () { return stagedFiles; } };'
+		)(
+			w, d, w.Image, w.FileReader, d.getElementById('stagedFiles'), allowed,
+			function (m) { calls.errors.push(m); }, function () {}, function () {},
+			function (e) { calls.uploads.push(e.file.name); }, function (k, def) { return def; },
+			function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+		);
+		return { w, d, api, calls, area: d.getElementById('stagedFiles') };
+	}
+	const settle = () => new Promise(r => setTimeout(r, 50));
+
+	let s = bootStaging();
+	s.api.stageFile(new s.w.File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'logo.svg', { type: 'image/svg+xml' }));
+	await settle();
+	let st = s.api.staged()[0];
+	check('a .svg is accepted, uploaded as image/svg+xml',
+		st.status === 'staged' && !st.error && s.calls.uploads[0] === 'logo.svg' && s.api.getMimeFromExtension('logo.svg') === 'image/svg+xml',
+		JSON.stringify({ status: st.status, error: st.error, uploads: s.calls.uploads }));
+	check('a staged .svg is a file chip with its name: no preview, no companion',
+		!st.thumbnailUrl && !st.thumbnailReady && !s.area.querySelector('img')
+			&& s.area.querySelector('.upload-chip .upload-chip-name').textContent === 'logo.svg',
+		s.area.innerHTML);
+	const sent = s.d.createElement('div');
+	t = bootRender({});
+	t.api.appendFileAttachments(sent, [{ name: 'logo.svg', type: 'image/svg+xml', thumbnailUrl: st.thumbnailUrl || null }]);
+	check('the sent .svg shows as a file chip, not a picture',
+		!sent.querySelector('img') && sent.querySelector('.message-file-indicator') && sent.textContent.indexOf('logo.svg') !== -1, sent.innerHTML);
+
+	s = bootStaging();
+	s.api.stageFile(new s.w.File([new Uint8Array([137, 80, 78, 71])], 'garden.png', { type: 'image/png' }));
+	await settle();
+	st = s.api.staged()[0];
+	check('a .png still stages as a picture: a preview tile and a companion on the way',
+		st.status === 'staged' && st.thumbnailUrl && st.thumbnailUrl.indexOf('data:image/png') === 0 && st.thumbnailReady
+			&& s.area.querySelector('img.upload-tile-img') && s.calls.uploads[0] === 'garden.png',
+		s.area.innerHTML);
+
+	s = bootStaging();
+	s.api.stageFile(new s.w.File(['x'], 'tool.exe', { type: 'application/octet-stream' }));
+	st = s.api.staged()[0];
+	check('an unknown extension is still refused and never uploaded',
+		st.status === 'failed' && s.calls.errors[0] === 'Unsupported file type: .exe' && s.calls.uploads.length === 0,
+		JSON.stringify({ status: st.status, errors: s.calls.errors }));
 
 	console.log('harness-chat-images: a picture stays in the chat (v8.0.0)');
 	results.forEach(r => console.log(r));
