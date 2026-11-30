@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 11.6.6
+Stable tag: 11.6.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,9 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 11.6.7 - 2026-11-30 =
+* Fix - After a document that crashed the Staff AI console, the line saying it could not be opened no longer stays on screen. It goes when you open another page, a document or another conversation.
 
 = 11.6.6 - 2026-11-29 =
 * Fix - The Setup Assistant can now read and change the three welcome chips and their intro lines. It could not reach those settings before.

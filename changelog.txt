@@ -1,5 +1,8 @@
 *** Widrow AI Changelog ***
 
+= 11.6.7 - 2026/11/30 =
+* Fix - After a document that crashed the Staff AI console, the line saying it could not be opened no longer stays on screen. It goes when you open another page, a document or another conversation.
+
 = 11.6.6 - 2026/11/29 =
 * Fix - The Setup Assistant can now read and change the three welcome chips and their intro lines. It could not reach those settings before.
 

@@ -721,6 +721,7 @@ function t(key, fallback) {
 			row.appendChild(menuBtn);
 
 			function activate() {
+				if (clearCrashedLine) clearCrashedLine();
 				loadConversation(conv.id, conv.is_shared);
 			}
 			row.addEventListener('click', activate);
@@ -5660,6 +5661,8 @@ function t(key, fallback) {
 	let openDocumentViewer = null;
 	// The way out of a document that crashed the page, run once at start (11.6.5).
 	let skipCrashedDocument = null;
+	// And its line taken down when another conversation is opened (11.6.7).
+	let clearCrashedLine = null;
 	// What the viewer can show. The rule is one-directional: this must never claim a
 	// format DEF cannot read — it may hold back one DEF can. `pptx` was missing here
 	// while the server could read it all along, which is the first kind of mistake.
@@ -6142,6 +6145,15 @@ function t(key, fallback) {
 				openDocumentViewer(docId, note.title);
 			});
 			infoBanner.append(' ', again);
+			// The line is for this start only. Moving on takes it down: the address
+			// names a page or a document, or another conversation is opened. A line
+			// shown over it since has replaced it, links and all, and stays (11.6.7).
+			clearCrashedLine = function () {
+				if (infoBanner.contains(again)) hideInfo();
+			};
+			window.addEventListener('hashchange', function () {
+				if (window.location.hash) clearCrashedLine();
+			});
 		};
 	})();
 

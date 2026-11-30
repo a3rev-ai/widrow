@@ -17,9 +17,13 @@
  * the same localStorage. No document here runs a script: the crash is the absence
  * of a normal end, not a loop.
  *
- * 32 checks. Bite check: put the viewer block as it stands on origin/main back —
+ * 11.6.7: the line is for that start only. Moving on to any page or document, or
+ * opening another conversation, takes it down; any other line stays as it was.
+ *
+ * 42 checks. Bite check: put the viewer block as it stands on origin/main back —
  *   git show origin/main:assets/js/staff-ai.js | sed -n '/^\t(function initDocumentViewer() {/,/^\t(function initDocuments() {/p' | sed '$d' > /tmp/old-viewer.js
  *   DOCVIEWER=/tmp/old-viewer.js node tests/browser/harness-document-way-out.js
+ * (on 11.6.6 the section 4 checks that a move takes the line down fail; the rest pass)
  */
 const { JSDOM } = require('jsdom');
 const extract = require('./extract');
@@ -35,6 +39,9 @@ ${extract.templateNav()}
 <div id="composerContainer"><textarea id="composerInput"></textarea></div>
 <section class="console-page" id="documentsPane" hidden>
   <h1 class="console-page-title" id="documentsTitle" tabindex="-1">My documents</h1>
+</section>
+<section class="console-page" id="artifactsPane" hidden>
+  <h1 class="console-page-title" id="artifactsTitle" tabindex="-1">Artifacts</h1>
 </section>
 ${extract.templatePage('documentPage')}
 </body></html>`;
@@ -89,14 +96,15 @@ function boot(url, local, session, opts) {
 	const api = new window.Function('window', 'document', 'location', 'messagesContainer', 'composerContainer', 'conversationList',
 		SHELL + `
 		consolePages.push({ route: 'documents', el: document.getElementById('documentsPane'), title: document.getElementById('documentsTitle') });
+		consolePages.push({ route: 'artifacts', el: document.getElementById('artifactsPane'), title: document.getElementById('artifactsTitle') });
 		return { showPage: showPage, showChat: showChat, applyRoute: applyRoute, consolePages: consolePages,
 			open: function () { return openRoute; } };`)(
 		window, document, window.location, $('messagesContainer'), $('composerContainer'), $('conversationList'));
 	const infoBanner = $('infoBanner');
 	const names = ['window', 'document', 'navigator', 'consolePages', 'showPage', 't', 'apiRequest', 'apiBase', 'safeHttpHref',
 		'isIOS', 'shareFile', 'ARTIFACT_TYPE', 'artifactDocument', 'shareOrigin', 'hostImage', 'infoBanner', 'showInfo', 'hideInfo'];
-	const viewer = new window.Function(...names, 'var openDocumentViewer = null, skipCrashedDocument = null;\n' + VIEWER +
-		'\nreturn { open: openDocumentViewer, skip: skipCrashedDocument };')(
+	const viewer = new window.Function(...names, 'var openDocumentViewer = null, skipCrashedDocument = null, clearCrashedLine = null;\n' + VIEWER +
+		'\nreturn { open: openDocumentViewer, skip: skipCrashedDocument, clear: function () { if (clearCrashedLine) clearCrashedLine(); } };')(
 		window, document, window.navigator, api.consolePages, api.showPage, (k, d) => d, apiRequest, '/wp-json/a3-ai/v1/staff-ai',
 		u => { try { const p = new window.URL(u, 'https://e.test').protocol; return p === 'http:' || p === 'https:' ? u : ''; } catch (e) { return ''; } },
 		() => false, () => {}, 'html', h => h, '', () => {}, infoBanner,
@@ -318,6 +326,81 @@ async function crashedOn(id, local, session, opts) {
 		b.api.showChat();                            // B leaves doc-1 normally
 		const t = boot('https://e.test/staff-ai/#document/doc-1', local, sessionA.copy());
 		check('a second window leaving the document does not rub out the first window\'s note', t.chatShows() && !!t.banner());
+	}
+
+	// ── 4. The line is for that start only (11.6.7) ─────────────────────────
+	// The line stays while the person stays on the chat; moving on takes it down.
+	async function wayOut() {
+		const local = store(), session = store();
+		await crashedOn('art-1', local, session);
+		const t = boot('https://e.test/staff-ai/#document/art-1', local, session.copy());
+		await tick();
+		return t;
+	}
+	const showsLine = t => t.banner().indexOf('"Title of art-1" could not be opened.') === 0;
+	{
+		const t = await wayOut();
+		await tick(); await tick();
+		check('the start after a crash shows the line, with Download and Open again',
+			t.chatShows() && showsLine(t) && !!t.link('Download') && !!t.link('Open again'), t.banner());
+		t.api.showPage('artifacts');
+		await until(t.window, () => !t.banner());
+		check('going to Artifacts takes the line down', !t.banner(), t.banner());
+		t.api.showChat();
+		await until(t.window, () => t.window.location.hash === '');
+		await tick();
+		check('coming back to the chat does not bring it back', t.chatShows() && !t.banner(), t.banner());
+	}
+	{
+		const t = await wayOut();
+		t.viewer.open('doc-1', 'Healthy');
+		await until(t.window, () => !t.banner());
+		check('opening a healthy document takes the line down, and no line shows over it',
+			t.onDocument() && t.window.location.hash === '#document/doc-1' && !t.banner(), t.banner());
+		t.api.showChat();
+		await until(t.window, () => t.window.location.hash === '');
+		await tick();
+		check('and back from it to the chat, still no line', t.chatShows() && !t.banner(), t.banner());
+	}
+	{
+		const t = await wayOut();
+		t.viewer.clear();
+		check('opening another conversation takes the line down', t.chatShows() && !t.banner(), t.banner());
+	}
+	{
+		// Download and Open again still work after the line has been there a while.
+		const t = await wayOut();
+		await tick(); await tick();
+		check('Download is still the document\'s own link', !!t.link('Download') && t.link('Download').href === docFor('art-1').download_url);
+		t.click(t.link('Open again'));
+		await until(t.window, () => t.onDocument());
+		check('Open again still opens the document', t.onDocument() && t.requests[0] === '/documents/art-1/content' && !t.banner(),
+			JSON.stringify(t.requests) + ' ' + t.banner());
+	}
+	{
+		// Another line shown over the crash line has replaced it, and a move leaves it
+		// as a move leaves it today: on screen. Written as showInfo writes it.
+		const t = await wayOut();
+		const banner = t.document.getElementById('infoBanner');
+		banner.textContent = 'Conversation ended.';
+		banner.classList.add('visible');
+		t.api.showPage('artifacts');
+		await tick(); await tick();
+		t.viewer.clear();
+		check('a voice line shown since is not taken down by a move', t.banner() === 'Conversation ended.', t.banner());
+	}
+	{
+		// No crash: the update notice is not touched by a move, as before.
+		const t = boot(null, store(), store());
+		const banner = t.document.getElementById('infoBanner');
+		banner.textContent = 'Updated to 11.6.7';
+		banner.classList.add('visible');
+		t.api.showPage('artifacts');
+		await tick(); await tick();
+		t.viewer.open('doc-1', 'Text');
+		await tick(); await tick();
+		t.viewer.clear();
+		check('with no crash, the update notice stays through a move as before', t.banner() === 'Updated to 11.6.7', t.banner());
 	}
 
 	console.log('The way out of a document that crashes the page');

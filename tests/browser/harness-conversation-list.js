@@ -42,7 +42,11 @@
  *   git show origin/main:assets/js/staff-ai.js | sed -n '/^	function renderConversationList/,/Chat Options: the row/p' | sed '$d' > /tmp/old-list.js
  *   CONVERSATION_LOAD=/tmp/old-load.js CONVERSATION_LIST=/tmp/old-list.js node tests/browser/harness-conversation-list.js
  *
- * 23 checks.
+ *  6. Opening a conversation from the list takes down the could-not-be-opened line
+ *     (11.6.7): a row tapped or opened with Enter clears it before the chat loads; its
+ *     ⋮ menu does not.
+ *
+ * 25 checks.
  */
 const { JSDOM } = require('jsdom');
 const extract = require('./extract');
@@ -68,6 +72,7 @@ const HTML = `<!doctype html><html><body>
 
 function boot(conversations, currentConversationId) {
 	const dom = new JSDOM(HTML);
+	const calls = [];
 	const window = dom.window, document = window.document;
 	const list = document.getElementById('conversationList');
 
@@ -110,7 +115,7 @@ function boot(conversations, currentConversationId) {
 	const api = new window.Function(
 		'window', 'document', 'conversationList', 'conversationPlaceholder', 'conversationsLoaded', 'conversationsFailed',
 		'conversations', 'currentConversationId', 'closeChatMenu', 't', 'formatTime',
-		'loadConversation', 'openChatMenu',
+		'loadConversation', 'openChatMenu', 'clearCrashedLine',
 		BLOCK + '\nreturn { render: renderConversationList,'
 		+ ' open: function (id) { currentConversationId = id; } };'
 	)(
@@ -118,11 +123,11 @@ function boot(conversations, currentConversationId) {
 		conversations, currentConversationId, function () {},
 		function (key, def) { return def; },
 		function (at) { return String(at || ''); },
-		function () {}, function () {}
+		function (id) { calls.push('load ' + id); }, function () {}, function () { calls.push('clear'); }
 	);
 
 	return {
-		document, list, render: api.render, open: api.open,
+		window, document, list, render: api.render, open: api.open, calls,
 		titles: () => Array.from(list.querySelectorAll('.conversation-item-title')).map(el => el.textContent),
 		active: () => Array.from(list.querySelectorAll('.conversation-item.active')).map(el => el.dataset.id),
 	};
@@ -258,6 +263,20 @@ const history = () => Array.from({ length: 12 }, (_, i) => ({
 		t.titles().length + ' rows');
 	check('one row is active — the open conversation, and only it',
 		t.active().join(',') === 'c3', t.active().join(','));
+}
+
+// ---- 6. opening a conversation takes down the could-not-be-opened line ------
+{
+	const t = boot(history(), null);
+	t.render();
+	const row = id => t.list.querySelector('.conversation-item[data-id="' + id + '"]');
+	row('c2').dispatchEvent(new t.window.MouseEvent('click', { bubbles: true }));
+	row('c4').dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+	check('a row tapped, and a row opened with Enter, clear the line before the chat loads',
+		t.calls.join(',') === 'clear,load c2,clear,load c4', t.calls.join(','));
+	t.calls.length = 0;
+	row('c5').querySelector('.conversation-menu-btn').dispatchEvent(new t.window.MouseEvent('click', { bubbles: true }));
+	check('the row\'s ⋮ menu opens no conversation and leaves the line alone', t.calls.length === 0, t.calls.join(','));
 }
 
 // ---- 4. the list says it is loading ----------------------------------------
