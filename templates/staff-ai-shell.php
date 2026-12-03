@@ -29,12 +29,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title><?php echo esc_html__( 'Staff AI', 'widrow-ai' ); ?> - <?php bloginfo( 'name' ); ?></title>
 	<link rel="manifest" href="<?php echo esc_url( home_url( '/staff-ai/manifest.json' ) ); ?>">
-	<meta name="theme-color" content="#6366f1">
+	<meta name="theme-color" content="#0C302E">
 	<?php // The head skips wp_head(), so the install tags are emitted here. iOS reads ONLY apple-touch-icon. ?>
 	<link rel="apple-touch-icon" sizes="<?php echo esc_attr( $apple_touch_icon['sizes'] ); ?>" href="<?php echo esc_url( $apple_touch_icon['src'] ); ?>">
 	<meta name="apple-mobile-web-app-title" content="<?php echo esc_attr__( 'Staff AI', 'widrow-ai' ); ?>">
 	<meta name="mobile-web-app-capable" content="yes">
 	<meta name="apple-mobile-web-app-capable" content="yes">
+	<?php // The mono face ships with the plugin; linking it here is also what puts it in the static export. ?>
+	<link rel="preload" as="font" type="font/woff2" crossorigin href="<?php echo esc_url( WIDROW_AI_PLUGIN_URL . 'assets/fonts/JetBrainsMono-Regular.woff2' ); ?>">
+	<link rel="preload" as="font" type="font/woff2" crossorigin href="<?php echo esc_url( WIDROW_AI_PLUGIN_URL . 'assets/fonts/JetBrainsMono-Medium.woff2' ); ?>">
 	<link rel="stylesheet" href="<?php echo esc_url( WIDROW_AI_PLUGIN_URL . 'assets/css/staff-ai.css' ); ?>?ver=<?php echo esc_attr( WIDROW_AI_VERSION ); ?>">
 	<link rel="stylesheet" href="<?php echo esc_url( WIDROW_AI_PLUGIN_URL . 'assets/css/widrow-ai-product-cards.css' ); ?>?ver=<?php echo esc_attr( WIDROW_AI_VERSION ); ?>">
 	<script>

@@ -167,10 +167,16 @@ check( false === strpos( $shell, '#6366f1' ), 'the shell\'s browser theme colour
 check( preg_match( '/<meta name="theme-color" content="(#[0-9a-f]{6})">/i', $shell, $tc ) && strtolower( $tc[1] ) === strtolower( (string) resolve( 'rail', 'light' ) ), 'the browser theme colour is the sidebar\'s teal' );
 
 echo "\n=== 3. The mono face ships inside the plugin, and nothing is fetched from elsewhere ===\n";
+// The static export copies only what the rendered page links, so the page is read from it.
+$out = sys_get_temp_dir() . '/staff-ai-console-look-' . getmypid();
+exec( 'php ' . escapeshellarg( $root . '/bin/export-staff-ai-console.php' ) . ' ' . escapeshellarg( $out ) . ' 2>&1', $lines, $code );
+$page = (string) @file_get_contents( $out . '/index.html' );
+check( 0 === $code && '' !== $page, 'the console export runs' );
 foreach ( array( 'Regular' => 400, 'Medium' => 500 ) as $style => $weight ) {
 	$file = "assets/fonts/JetBrainsMono-$style.woff2";
 	check( is_file( $root . '/' . $file ) && "wOF2" === substr( (string) file_get_contents( $root . '/' . $file ), 0, 4 ), "$file ships and is a woff2 file" );
-	check( 1 === preg_match( '#<link rel="preload" as="font" type="font/woff2" crossorigin href="[^"]*' . preg_quote( $file, '#' ) . '">#', $shell ), "the shell links $file, so the export copies it" );
+	check( false !== strpos( $page, '<link rel="preload" as="font" type="font/woff2" crossorigin href="' . $file . '">' ), "the shell links $file" );
+	check( is_file( $out . '/' . $file ), "the export copies $file" );
 	check( 1 === preg_match( '/@font-face\s*\{(?=[^}]*font-family:\s*"JetBrains Mono")(?=[^}]*font-weight:\s*' . $weight . ';)(?=[^}]*font-display:\s*swap)(?=[^}]*url\("\.\.\/fonts\/JetBrainsMono-' . $style . '\.woff2"\))[^}]*\}/', $bare ), "the stylesheet declares JetBrains Mono $weight from the plugin's own file, with font-display swap" );
 }
 check( is_file( $root . '/assets/fonts/JetBrainsMono-OFL.txt' ), 'the mono face\'s licence text ships beside it' );
@@ -191,6 +197,8 @@ foreach ( array( 'typing', 'tool-spin', 'staff-ai-blink', 'share-spin', 'upload-
 	check( in_array( $name, $frames[1], true ), "the $name animation the reduced-motion block stops still exists" );
 }
 check( 1 === preg_match( '/\.sidebar\s*\{[^}]*transition:/', $bare ), 'the sidebar slide is a transition, which that block stops' );
+
+exec( 'rm -rf ' . escapeshellarg( $out ) );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );
