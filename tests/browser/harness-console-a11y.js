@@ -20,8 +20,8 @@
  *    past conversation opened in silence.
  *  - A checkbox's target is at least 24 by 24 (the stylesheet, read as text).
  *
- * Needs `php` on the path (the export). Bite: run it on 11.7.0 and every check
- * but the targets of the Share dialog's own labelled checkboxes fails.
+ * Needs `php` on the path (the export). Bite: on 11.7.0, 48 of the 50 checks it
+ * reaches fail; the two that pass are Create moving focus in, which it always did.
  */
 const fs = require('fs');
 const os = require('os');
