@@ -144,7 +144,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<!-- Main chat -->
 		<main class="chat-container chat-empty">
 			<header class="chat-header">
-				<button type="button" class="menu-toggle" id="menuToggle" aria-label="<?php echo esc_attr__( 'Toggle menu', 'widrow-ai' ); ?>">
+				<button type="button" class="menu-toggle" id="menuToggle" aria-label="<?php echo esc_attr__( 'Toggle menu', 'widrow-ai' ); ?>" aria-expanded="false" aria-controls="sidebar">
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 						<line x1="3" y1="6" x2="21" y2="6"></line>
 						<line x1="3" y1="12" x2="21" y2="12"></line>
@@ -177,7 +177,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<line x1="21" y1="12" x2="9" y2="12"></line>
 						</svg>
 					</a>
-					<button type="button" class="theme-toggle" id="themeToggle" aria-label="<?php echo esc_attr__( 'Toggle theme', 'widrow-ai' ); ?>">
+					<button type="button" class="theme-toggle" id="themeToggle" aria-label="<?php echo esc_attr__( 'Dark theme', 'widrow-ai' ); ?>" aria-pressed="false">
 						<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 							<circle cx="12" cy="12" r="5"></circle>
 							<line x1="12" y1="1" x2="12" y2="3"></line>
@@ -194,7 +194,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</svg>
 					</button>
 					<!-- Mobile overflow menu -->
-					<button type="button" class="header-overflow-toggle" id="headerOverflowToggle" aria-label="<?php echo esc_attr__( 'More options', 'widrow-ai' ); ?>">
+					<button type="button" class="header-overflow-toggle" id="headerOverflowToggle" aria-label="<?php echo esc_attr__( 'More options', 'widrow-ai' ); ?>" aria-expanded="false" aria-controls="headerOverflowMenu">
 						<svg viewBox="0 0 24 24" fill="currentColor">
 							<circle cx="12" cy="5" r="2"></circle>
 							<circle cx="12" cy="12" r="2"></circle>
@@ -228,7 +228,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							</svg>
 							<?php echo esc_html__( 'Go to website', 'widrow-ai' ); ?>
 						</a>
-						<button type="button" id="overflowThemeToggle">
+						<button type="button" id="overflowThemeToggle" aria-pressed="false">
 							<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 								<circle cx="12" cy="12" r="5"></circle>
 								<line x1="12" y1="1" x2="12" y2="3"></line>
@@ -504,6 +504,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<div class="info-banner" id="infoBanner"></div>
 			<div class="error-banner" id="errorBanner"></div>
+			<!-- What a screen reader hears: a finished reply, an error, a finished action (announce()). -->
+			<div class="sr-only" id="consoleAnnouncer" aria-live="polite"></div>
 
 			<div class="composer-container" id="composerContainer">
 				<button type="button" class="scroll-bottom-btn" id="scrollBottomBtn" aria-label="<?php echo esc_attr__( 'Scroll to the latest message', 'widrow-ai' ); ?>" hidden>
@@ -535,6 +537,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<textarea
 									class="composer-input"
 									id="composerInput"
+								aria-label="<?php echo esc_attr__( 'Message', 'widrow-ai' ); ?>"
 									placeholder="<?php echo esc_attr__( 'Send a message...', 'widrow-ai' ); ?>"
 									rows="1"></textarea>
 								<div class="dictation-wave" id="dictationWave" aria-hidden="true"></div>
@@ -609,10 +612,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<!-- Share Modal -->
 		<div class="modal-overlay" id="shareModal">
-			<div class="modal" style="max-width: 520px;">
+			<div class="modal" style="max-width: 520px;" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle" tabindex="-1">
 				<div class="modal-header">
-					<span class="modal-title"><?php echo esc_html__( 'Share Conversation', 'widrow-ai' ); ?></span>
-					<button type="button" class="modal-close" id="shareModalClose">&times;</button>
+					<h2 class="modal-title" id="shareModalTitle"><?php echo esc_html__( 'Share Conversation', 'widrow-ai' ); ?></h2>
+					<button type="button" class="modal-close" id="shareModalClose" aria-label="<?php echo esc_attr__( 'Close', 'widrow-ai' ); ?>" aria-labelledby="shareModalClose shareModalTitle">&times;</button>
 				</div>
 				<!-- Loading state -->
 				<div class="share-loading" id="shareLoading">
@@ -628,12 +631,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<div id="shareFormContent" style="display:none;">
 					<div class="modal-body">
 						<div class="form-group">
-							<label class="form-label"><?php echo esc_html__( 'Share with', 'widrow-ai' ); ?></label>
+							<label class="form-label" id="shareRecipientLabel"><?php echo esc_html__( 'Share with', 'widrow-ai' ); ?></label>
 							<div class="token-select" id="shareRecipientTokenSelect">
-								<div class="token-select-tokens" id="shareRecipientTokens">
+								<div class="token-select-tokens" id="shareRecipientTokens" role="combobox" tabindex="0" aria-labelledby="shareRecipientLabel" aria-haspopup="listbox" aria-expanded="false" aria-controls="shareRecipientDropdown">
 									<span class="token-select-placeholder" id="shareRecipientPlaceholder"><?php echo esc_html__( 'Click to select recipients...', 'widrow-ai' ); ?></span>
 								</div>
-								<div class="token-select-dropdown" id="shareRecipientDropdown"></div>
+								<div class="token-select-dropdown" id="shareRecipientDropdown" role="listbox" aria-labelledby="shareRecipientLabel"></div>
 							</div>
 						</div>
 						<div class="form-group">
@@ -667,10 +670,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<!-- Create Tool Modal -->
 		<div class="modal-overlay" id="createModal">
-			<div class="modal" style="max-width: 480px;">
+			<div class="modal" style="max-width: 480px;" role="dialog" aria-modal="true" aria-labelledby="createModalTitle" tabindex="-1">
 				<div class="modal-header">
-					<span class="modal-title"><?php echo esc_html__( 'Create', 'widrow-ai' ); ?></span>
-					<button type="button" class="modal-close" id="createModalClose">&times;</button>
+					<h2 class="modal-title" id="createModalTitle"><?php echo esc_html__( 'Create', 'widrow-ai' ); ?></h2>
+					<button type="button" class="modal-close" id="createModalClose" aria-label="<?php echo esc_attr__( 'Close', 'widrow-ai' ); ?>" aria-labelledby="createModalClose createModalTitle">&times;</button>
 				</div>
 				<div class="modal-body">
 					<div class="form-group">
@@ -711,10 +714,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<!-- The document viewer became the #documentPage page (C4, v7.9.1). -->
 		<!-- Email Triage schedule (S4b) - the user's own daily digest settings -->
 		<div class="modal-overlay" id="scheduleModal">
-			<div class="modal" style="max-width: 480px;">
+			<div class="modal" style="max-width: 480px;" role="dialog" aria-modal="true" aria-labelledby="scheduleTitle" tabindex="-1">
 				<div class="modal-header">
-					<span class="modal-title" id="scheduleTitle"><?php echo esc_html__( 'Scheduled tasks', 'widrow-ai' ); ?></span>
-					<button type="button" class="modal-close" id="scheduleModalClose">&times;</button>
+					<h2 class="modal-title" id="scheduleTitle"><?php echo esc_html__( 'Scheduled tasks', 'widrow-ai' ); ?></h2>
+					<button type="button" class="modal-close" id="scheduleModalClose" aria-label="<?php echo esc_attr__( 'Close', 'widrow-ai' ); ?>" aria-labelledby="scheduleModalClose scheduleTitle">&times;</button>
 				</div>
 				<div class="modal-body">
 					<!-- The task list lives on the #scheduledPane landing page now
@@ -1176,6 +1179,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 			chatRemoveFromProject: <?php echo wp_json_encode( __( 'Remove from project', 'widrow-ai' ) ); ?>,
 			chatNoProjects: <?php echo wp_json_encode( __( 'No projects yet — create one from the Projects page.', 'widrow-ai' ) ); ?>,
 			uploadTimeout: <?php echo wp_json_encode( __( 'Upload timed out. Please try again.', 'widrow-ai' ) ); ?>,
+			<?php /* translators: %s: a file's name, or a person's name and email address. */ ?>
+			removeNamed: <?php echo wp_json_encode( __( 'Remove %s', 'widrow-ai' ) ); ?>,
+			<?php /* translators: %s: the file's name, e.g. report.pdf. */ ?>
+			uploadFailedNamed: <?php echo wp_json_encode( __( 'Could not upload %s.', 'widrow-ai' ) ); ?>,
+			<?php /* translators: %s: the picture's file name, e.g. chart.png. */ ?>
+			openImageNamed: <?php echo wp_json_encode( __( 'Open %s', 'widrow-ai' ) ); ?>,
 			/* 8.1.2: a wordless message NAMES what it carries, so a second picture is
 			   not read in the first one's context. analyzeFiles is the floor under
 			   these four — an upload that named nothing still sends. */

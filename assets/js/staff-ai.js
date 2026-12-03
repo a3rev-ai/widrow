@@ -372,12 +372,22 @@ function t(key, fallback) {
 
 	// Sidebar toggle (mobile)
 	function toggleSidebar() {
-		sidebar.classList.toggle('open');
+		var open = sidebar.classList.toggle('open');
 		sidebarOverlay.classList.toggle('visible');
+		menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+		// Into the drawer as it opens; back to its button if it closes with focus inside.
+		if (open) newChatBtn.focus();
+		else if (sidebar.contains(document.activeElement)) menuToggle.focus();
 	}
 
 	menuToggle.addEventListener('click', toggleSidebar);
 	sidebarOverlay.addEventListener('click', toggleSidebar);
+	document.addEventListener('keydown', function (e) {
+		if (e.key === 'Escape' && sidebar.classList.contains('open') && !document.querySelector('.modal-overlay.visible')) {
+			menuToggle.focus();
+			toggleSidebar();
+		}
+	});
 
 	// Picking a section closes the drawer on mobile, so that dismissing the panel
 	// returns you to the chat rather than to a drawer you did not leave open. NOT
@@ -397,11 +407,18 @@ function t(key, fallback) {
 
 	// Theme toggle
 	const themeToggle = document.getElementById('themeToggle');
+	// Both theme buttons say whether the dark theme is on (aria-pressed).
+	function paintThemePressed() {
+		var dark = document.documentElement.classList.contains('dark-theme') ? 'true' : 'false';
+		document.querySelectorAll('#themeToggle, #overflowThemeToggle').forEach(function (b) { b.setAttribute('aria-pressed', dark); });
+	}
 	function toggleTheme() {
 		const isDark = document.documentElement.classList.toggle('dark-theme');
 		localStorage.setItem('staff-ai-theme', isDark ? 'dark' : 'light');
+		paintThemePressed();
 	}
 	themeToggle.addEventListener('click', toggleTheme);
+	paintThemePressed();
 
 	// Model switcher (per-session, sticky in localStorage — mirrors theme toggle).
 	// The option list is fetched from /staff-ai/status (DEF is the single source of
@@ -487,12 +504,23 @@ function t(key, fallback) {
 	const overflowToggle = document.getElementById('headerOverflowToggle');
 	const overflowMenu = document.getElementById('headerOverflowMenu');
 	if (overflowToggle && overflowMenu) {
+		// A disclosure: its button says open or closed, opening moves focus to the first
+		// item, and Escape or a pick puts focus back on the button.
+		var setOverflow = function (open, refocus) {
+			overflowMenu.classList.toggle('open', open);
+			overflowToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+			if (open) overflowMenu.querySelector('button:not([style*="none"]), a').focus();
+			else if (refocus) overflowToggle.focus();
+		};
 		overflowToggle.addEventListener('click', function(e) {
 			e.stopPropagation();
-			overflowMenu.classList.toggle('open');
+			setOverflow(!overflowMenu.classList.contains('open'));
 		});
 		document.addEventListener('click', function() {
-			overflowMenu.classList.remove('open');
+			setOverflow(false);
+		});
+		document.addEventListener('keydown', function(e) {
+			if (e.key === 'Escape' && overflowMenu.classList.contains('open')) setOverflow(false, true);
 		});
 		overflowMenu.addEventListener('click', function(e) {
 			e.stopPropagation();
@@ -500,28 +528,28 @@ function t(key, fallback) {
 		var overflowShare = document.getElementById('overflowShare');
 		if (overflowShare) {
 			overflowShare.addEventListener('click', function() {
-				overflowMenu.classList.remove('open');
+				setOverflow(false, true);
 				shareBtn.click();
 			});
 		}
 		var overflowCreate = document.getElementById('overflowCreate');
 		if (overflowCreate) {
 			overflowCreate.addEventListener('click', function() {
-				overflowMenu.classList.remove('open');
+				setOverflow(false, true);
 				document.getElementById('createBtn').click();
 			});
 		}
 		var overflowTheme = document.getElementById('overflowThemeToggle');
 		if (overflowTheme) {
 			overflowTheme.addEventListener('click', function() {
-				overflowMenu.classList.remove('open');
+				setOverflow(false, true);
 				toggleTheme();
 			});
 		}
 		var overflowInstallBtn = document.getElementById('overflowInstall');
 		if (overflowInstallBtn) {
 			overflowInstallBtn.addEventListener('click', function() {
-				overflowMenu.classList.remove('open');
+				setOverflow(false, true);
 				triggerPwaInstall();
 			});
 		}
@@ -655,6 +683,11 @@ function t(key, fallback) {
 		// redraw, the offset restored below is still the reader's own and nothing
 		// should move — see the reveal at the end of this function.
 		const wasActiveIndex = Array.from(items).findIndex(el => el.classList.contains('active'));
+		// A control of a row that had focus has it again once redrawn: opening a chat,
+		// renaming or moving one does not drop a keyboard user's place to the page.
+		const focusedRow = document.activeElement && document.activeElement.closest && document.activeElement.closest('.conversation-item');
+		const refocus = focusedRow && conversationList.contains(focusedRow)
+			? { id: focusedRow.dataset.id, cls: document.activeElement.className } : null;
 		items.forEach(el => el.remove());
 		closeChatMenu();
 
@@ -677,19 +710,19 @@ function t(key, fallback) {
 		conversationPlaceholder.style.display = 'none';
 
 		conversations.forEach(function(conv) {
-			// A div, not a button: the row carries its own ⋮ menu button, and
-			// interactive elements must not nest.
+			// A div holding two sibling buttons, open and ⋮: interactive elements must
+			// not nest. A click anywhere on the row still opens the chat.
 			const row = document.createElement('div');
 			row.className = 'conversation-item';
-			row.setAttribute('role', 'button');
-			row.tabIndex = 0;
-			if (conv.id === currentConversationId) {
-				row.classList.add('active');
-			}
 			row.dataset.id = conv.id;
 
-			const main = document.createElement('span');
+			const main = document.createElement('button');
+			main.type = 'button';
 			main.className = 'conversation-item-main';
+			if (conv.id === currentConversationId) {
+				row.classList.add('active');
+				main.setAttribute('aria-current', 'true');
+			}
 
 			const title = document.createElement('span');
 			title.className = 'conversation-item-title';
@@ -713,6 +746,8 @@ function t(key, fallback) {
 			menuBtn.type = 'button';
 			menuBtn.className = 'conversation-menu-btn';
 			menuBtn.setAttribute('aria-label', t('chatOptions', 'Chat options'));
+			menuBtn.setAttribute('aria-haspopup', 'menu');
+			menuBtn.setAttribute('aria-expanded', 'false');
 			menuBtn.textContent = '⋮';
 			menuBtn.addEventListener('click', function(e) {
 				e.stopPropagation();
@@ -720,21 +755,17 @@ function t(key, fallback) {
 			});
 			row.appendChild(menuBtn);
 
-			function activate() {
+			row.addEventListener('click', function () {
 				if (clearCrashedLine) clearCrashedLine();
 				loadConversation(conv.id, conv.is_shared);
-			}
-			row.addEventListener('click', activate);
-			row.addEventListener('keydown', function(e) {
-				if (e.target !== row) return; // the ⋮ button handles its own keys
-				if (e.key === 'Enter' || e.key === ' ') {
-					e.preventDefault();
-					activate();
-				}
 			});
 
 			conversationList.insertBefore(row, conversationPlaceholder);
 		});
+
+		const backRow = refocus && Array.from(conversationList.querySelectorAll('.conversation-item'))
+			.find(el => el.dataset.id === refocus.id);
+		if (backRow) backRow.querySelector('.' + refocus.cls.split(' ')[0]).focus();
 
 		conversationList.scrollTop = keepScrollTop;
 
@@ -755,51 +786,31 @@ function t(key, fallback) {
 	}
 
 	// ——— Chat Options: the row's ⋮ menu (Rename | Add to project | Delete) ———
-	let chatMenuEl = null;
+	// The console's shared menu (createConsoleMenu): menu roles, arrow keys, Escape and
+	// focus back on ⋮. Anchored in viewport space: the list scrolls, so an in-row
+	// absolute menu would be clipped or add scroll height at the bottom.
+	const chatMenu = createConsoleMenu({
+		label: t('chatOptions', 'Chat options'), host: document.body, menuClass: 'chat-menu',
+		place: function (menu, anchor) {
+			const rect = anchor.getBoundingClientRect();
+			menu.style.top = Math.round(rect.bottom + 4) + 'px';
+			menu.style.right = Math.max(8, Math.round(window.innerWidth - rect.right)) + 'px';
+		}
+	});
 
 	function closeChatMenu() {
-		if (chatMenuEl) {
-			chatMenuEl.remove();
-			chatMenuEl = null;
-		}
+		chatMenu.close(false);
 	}
 
-	document.addEventListener('click', closeChatMenu);
-	document.addEventListener('keydown', function(e) {
-		if (e.key === 'Escape') closeChatMenu();
-	});
 	conversationList.addEventListener('scroll', closeChatMenu);
 	window.addEventListener('resize', closeChatMenu);
 
-	function chatMenuItem(label, danger, onPick) {
-		const b = document.createElement('button');
-		b.type = 'button';
-		b.className = 'chat-menu-item' + (danger ? ' chat-menu-item-danger' : '');
-		b.textContent = label;
-		b.addEventListener('click', function(e) {
-			e.stopPropagation();
-			onPick();
-		});
-		return b;
+	function chatMenuItem(label, danger, onPick, keepOpen) {
+		return { label: label, danger: danger, onPick: onPick, keepOpen: keepOpen };
 	}
 
 	function openChatMenu(conv, anchor) {
-		if (chatMenuEl && chatMenuEl._for === conv.id) {
-			closeChatMenu();
-			return;
-		}
-		closeChatMenu();
-		const menu = document.createElement('div');
-		menu.className = 'chat-menu';
-		menu._for = conv.id;
-		menu.addEventListener('click', function(e) { e.stopPropagation(); });
-		// Anchored to the ⋮ button in viewport space: the list scrolls, so an
-		// in-row absolute menu would be clipped or add scroll height at the bottom.
-		const rect = anchor.getBoundingClientRect();
-		menu.style.top = Math.round(rect.bottom + 4) + 'px';
-		menu.style.right = Math.max(8, Math.round(window.innerWidth - rect.right)) + 'px';
-
-		menu.appendChild(chatMenuItem(t('chatRename', 'Rename'), false, async function() {
+		chatMenu.toggle(conv.id, [chatMenuItem(t('chatRename', 'Rename'), false, async function() {
 			const next = window.prompt(t('chatRenamePrompt', 'New chat name:'), conv.title || '');
 			closeChatMenu();
 			if (next === null || !next.trim() || next.trim() === conv.title) return;
@@ -812,13 +823,9 @@ function t(key, fallback) {
 			} catch (err) {
 				showError((err && err.message) || t('chatRenameFailed', 'Could not rename the chat.'));
 			}
-		}));
-
-		menu.appendChild(chatMenuItem(t('chatAddToProject', 'Add to project…'), false, function() {
-			renderChatProjectPicker(menu, conv);
-		}));
-
-		menu.appendChild(chatMenuItem(t('chatDelete', 'Delete'), true, async function() {
+		}), chatMenuItem(t('chatAddToProject', 'Add to project…'), false, function() {
+			renderChatProjectPicker(chatMenu.current(), conv);
+		}, true), chatMenuItem(t('chatDelete', 'Delete'), true, async function() {
 			closeChatMenu();
 			if (!window.confirm(t('chatConfirmDelete', 'Delete this chat? It disappears from your list now and is permanently forgotten a month later.'))) return;
 			try {
@@ -833,13 +840,13 @@ function t(key, fallback) {
 			} catch (err) {
 				showError((err && err.message) || t('chatDeleteFailed', 'Could not delete the chat.'));
 			}
-		}));
-
-		document.body.appendChild(menu);
-		chatMenuEl = menu;
+		})], anchor);
 	}
 
 	async function renderChatProjectPicker(menu, conv) {
+		// The item that had focus is about to go: the menu holds it meanwhile, so it stays open.
+		menu.tabIndex = -1;
+		menu.focus();
 		menu.textContent = '';
 		const head = document.createElement('div');
 		head.className = 'chat-menu-head';
@@ -854,7 +861,7 @@ function t(key, fallback) {
 			showError((err && err.message) || t('projectsLoadFailed', 'Could not load your projects.'));
 			return;
 		}
-		if (chatMenuEl !== menu) return; // closed while loading
+		if (chatMenu.current() !== menu) return; // closed while loading
 
 		async function setChatProject(projectId, name) {
 			closeChatMenu();
@@ -870,21 +877,23 @@ function t(key, fallback) {
 			}
 		}
 
-		let shown = 0;
+		const items = [];
 		projects.forEach(function(p) {
 			if (p.status === 'archived') return; // archived projects hide from pickers
-			shown++;
 			const isCurrent = conv.projectId === p.project_id;
-			menu.appendChild(chatMenuItem((isCurrent ? '✓ ' : '') + p.name, false, function() {
+			items.push(chatMenuItem((isCurrent ? '✓ ' : '') + p.name, false, function() {
 				if (isCurrent) { closeChatMenu(); return; }
 				setChatProject(p.project_id, p.name);
 			}));
 		});
+		const shown = items.length;
 		if (conv.projectId) {
-			menu.appendChild(chatMenuItem(t('chatRemoveFromProject', 'Remove from project'), false, function() {
+			items.push(chatMenuItem(t('chatRemoveFromProject', 'Remove from project'), false, function() {
 				setChatProject(null, null);
 			}));
 		}
+		chatMenu.fill(menu, items, true);
+		if (menu.querySelector('.console-menu-item')) menu.querySelector('.console-menu-item').focus();
 		if (!shown) {
 			const none = document.createElement('div');
 			none.className = 'chat-menu-empty';
@@ -938,6 +947,7 @@ function t(key, fallback) {
 		clearActiveProject();
 		isReadOnly = !!shared;
 		clearConfirmChips();
+		clearAnnouncer();
 
 		// Update UI state
 		updateReadOnlyState();
@@ -1279,6 +1289,7 @@ function t(key, fallback) {
 		isReadOnly = false;
 		messages = [];
 		clearConfirmChips();
+		clearAnnouncer();
 		updateReadOnlyState();
 		renderConversationList();
 		renderMessages();
@@ -1404,6 +1415,7 @@ function t(key, fallback) {
 	function showInfo(msg) {
 		infoBanner.textContent = msg;
 		infoBanner.classList.add('visible');
+		announce(msg);
 	}
 
 	// Hide info
@@ -1415,6 +1427,7 @@ function t(key, fallback) {
 	function showError(msg) {
 		errorBanner.textContent = msg;
 		errorBanner.classList.add('visible');
+		announce(msg);
 	}
 
 	// The login has gone (8.7.6). The turn never left: its bubble goes, its words go
@@ -1438,6 +1451,32 @@ function t(key, fallback) {
 	// Hide error
 	function hideError() {
 		errorBanner.classList.remove('visible');
+	}
+
+	// What a screen reader hears, as in Customer Chat: ONE visually hidden polite
+	// announcer (#consoleAnnouncer). A turn begins by emptying it, and each thing said
+	// is a line of its own: a finished reply, an error or notice, a finished action.
+	// The message list itself is not live, so tokens, tool rows and history are not said.
+	function announce(text) {
+		var box = document.getElementById('consoleAnnouncer');
+		if (!box || !text) return;
+		var line = document.createElement('p');
+		line.textContent = text;
+		box.appendChild(line);
+	}
+	function clearAnnouncer() {
+		var box = document.getElementById('consoleAnnouncer');
+		if (box) box.textContent = '';
+	}
+	// A reply is said as the words its bubble shows: markdown rendered, a break between
+	// blocks, a picture as its alt, never markup; the source markers are left out.
+	function sayReply(content) {
+		var tpl = document.createElement('template');
+		tpl.innerHTML = renderMarkdown(String(content || '').replace(/\[src_\d+\]/g, ''));
+		var root = tpl.content;
+		root.querySelectorAll('img').forEach(function (img) { img.replaceWith(img.alt || ''); });
+		root.querySelectorAll('br, p, li, h1, h2, h3, h4, h5, h6, pre, blockquote, tr').forEach(function (el) { el.after('\n'); });
+		announce(root.textContent.replace(/\s*\n\s*/g, '\n').trim());
 	}
 
 	// Smart scroll — only auto-scroll during streaming if user hasn't scrolled up
@@ -1541,6 +1580,7 @@ function t(key, fallback) {
 					if (currentConversationId !== id || (until && !until())) return true;
 					messages = fetched;
 					renderMessages();
+					sayReply(last.content);
 					// Complete and empty is a turn DEF closed as errored (drained by a deploy,
 					// reaped): say so in DEF's own words rather than show a blank reply.
 					if (!(last.content || '').trim() && !(last.tool_outputs || []).length) {
@@ -2117,7 +2157,8 @@ function t(key, fallback) {
 			node.addEventListener('click', function (e) {
 				e.stopPropagation();
 				// Focus the trigger before the dialog: the cancel paths re-render nothing.
-				if (closeOnPick) { close(true); }
+				// `keepOpen`: an item that redraws the menu in place (the chat row's projects).
+				if (closeOnPick && !item.keepOpen) { close(true); }
 				if (item.onPick) { item.onPick(); }
 			});
 			return node;
@@ -2156,7 +2197,7 @@ function t(key, fallback) {
 			if (wasOpen) return;
 
 			var menu = document.createElement('div');
-			menu.className = 'console-menu console-menu-drop';
+			menu.className = 'console-menu ' + (opts.menuClass || 'console-menu-drop');
 			menu.setAttribute('role', 'menu');
 			menu.setAttribute('aria-label', opts.label);
 			menu.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -2191,8 +2232,10 @@ function t(key, fallback) {
 			});
 
 			// .console-card-actions is the positioned parent (CSS) and the ⋯ button
-			// its last child, so the menu's right edge lands on the button's.
-			anchor.parentNode.appendChild(menu);
+			// its last child, so the menu's right edge lands on the button's. A menu
+			// with a `host` is placed by its own `place` (the chat row's, in the viewport).
+			(opts.host || anchor.parentNode).appendChild(menu);
+			if (opts.place) { opts.place(menu, anchor); }
 			menuEl = menu;
 			menuAnchor = anchor;
 			menuKey = key;
@@ -2263,7 +2306,9 @@ function t(key, fallback) {
 			close: close,
 			closeSheets: closeSheets,
 			disclosure: disclosure,
-			openKey: function () { return menuKey; }
+			openKey: function () { return menuKey; },
+			current: function () { return menuEl; },
+			fill: fill
 		};
 	}
 
@@ -2602,10 +2647,25 @@ function t(key, fallback) {
 
 		// Filename tooltips via property assignment (5.8.4) — the structural
 		// XSS fix: the value never passes through the HTML parser at all.
-		stagedArea.querySelectorAll('.upload-chip').forEach(function(chipEl) {
+		// The same for each remove's name, and a failure's reason is its description: read
+		// without a pointer (the tooltip shows on hover only), hidden text on a picture tile.
+		stagedArea.querySelectorAll('.upload-chip, .upload-tile').forEach(function(chipEl) {
 			var f = stagedFiles.filter(function(x) { return x.localId === parseInt(chipEl.dataset.id, 10); })[0];
+			if (!f) return;
 			var nameEl = chipEl.querySelector('.upload-chip-name');
-			if (f && nameEl) nameEl.title = f.file.name;
+			if (nameEl) nameEl.title = f.file.name;
+			var removeEl = chipEl.querySelector('.upload-chip-remove, .upload-tile-remove');
+			removeEl.setAttribute('aria-label', t('removeNamed', 'Remove %s').replace('%s', f.file.name));
+			var why = chipEl.querySelector('.upload-chip-error');
+			if (f.error && !why) {
+				why = chipEl.appendChild(document.createElement('span'));
+				why.className = 'sr-only';
+				why.textContent = f.error;
+			}
+			if (why) {
+				why.id = 'uploadError' + f.localId;
+				removeEl.setAttribute('aria-describedby', why.id);
+			}
 		});
 
 		// Attach remove handlers (tiles and chips).
@@ -2726,6 +2786,7 @@ function t(key, fallback) {
 		} catch (err) {
 			entry.status = 'failed';
 			entry.error = err.message || t('uploadFailed', 'Upload failed');
+			announce(t('uploadFailedNamed', 'Could not upload %s.').replace('%s', entry.file.name) + ' ' + entry.error);
 		}
 
 		renderStagedFiles();
@@ -2855,7 +2916,13 @@ function t(key, fallback) {
 				var canOpen = SAFE_OPEN_TYPES.indexOf(att.type) !== -1;
 				if (canOpen) {
 					img.style.cursor = 'pointer';
-					img.addEventListener('click', function() {
+					// A picture that opens is a button, named for its file.
+					var opener = document.createElement('button');
+					opener.type = 'button';
+					opener.className = 'message-image-open';
+					opener.setAttribute('aria-label', t('openImageNamed', 'Open %s').replace('%s', att.name));
+					opener.appendChild(img);
+					opener.addEventListener('click', function() {
 						if (att.openUrl) { openAttachment(att.openUrl, att.name); return; }
 						var blob = dataUrlToBlob(att.thumbnailUrl);
 						var blobUrl = URL.createObjectURL(blob);
@@ -2875,7 +2942,7 @@ function t(key, fallback) {
 						}
 					});
 				}
-				wrapper.appendChild(img);
+				wrapper.appendChild(canOpen ? opener : img);
 				container.appendChild(wrapper);
 			} else {
 				// Non-image file: show file indicator chip. The name is the user's own
@@ -3693,6 +3760,7 @@ function t(key, fallback) {
 		// spoken turn that never finished is read over this one.
 		if (conversationOn) endConversation();
 		spokenTurn = false;
+		clearAnnouncer();
 
 		// Phase 10.1: Classify suggestion outcome before clearing input
 		var suggResult = classifySuggestionOutcome(text, lastSuggestion);
@@ -3803,6 +3871,7 @@ function t(key, fallback) {
 				tool_outputs: result.message?.tool_outputs || []
 			});
 			renderMessages();
+			sayReply(result.message?.content);
 
 			if (result.thread_id) {
 				currentConversationId = result.thread_id;
@@ -3916,6 +3985,7 @@ function t(key, fallback) {
 					tool_outputs: jsonResult.choices?.[0]?.message?.tool_outputs || []
 				});
 				renderMessages();
+				sayReply(jsonResult.choices?.[0]?.message?.content);
 				if (jsonResult.thread_id) {
 					currentConversationId = jsonResult.thread_id;
 					rememberConversation(currentConversationId);
@@ -4199,6 +4269,7 @@ function t(key, fallback) {
 							// to wipe.
 							renderMessages();
 						}
+						sayReply(finalContent);
 
 						streamBuffer = '';
 						stepStart = 0;
@@ -4253,6 +4324,7 @@ function t(key, fallback) {
 							var partial = (streamBuffer || '').trim();
 							if (partial) {
 								streamEl.innerHTML = renderMarkdown(partial);
+								sayReply(partial);
 							}
 							if (streamEl.parentNode) {
 								streamEl.parentNode.classList.remove('message-streaming');
@@ -4692,10 +4764,12 @@ function t(key, fallback) {
 			);
 			chip.appendChild(label);
 
-			// Remove button as separate element
-			var removeBtn = document.createElement('span');
+			// Remove button as separate element, named for the person it removes
+			var removeBtn = document.createElement('button');
+			removeBtn.type = 'button';
 			removeBtn.className = 'token-select-chip-remove';
 			removeBtn.dataset.email = r.email;
+			removeBtn.setAttribute('aria-label', t('removeNamed', 'Remove %s').replace('%s', label.textContent));
 			removeBtn.textContent = '\u00d7';
 			chip.appendChild(removeBtn);
 
@@ -4714,17 +4788,65 @@ function t(key, fallback) {
 			empty.textContent = t('allRecipientsSelected', 'All recipients selected');
 			shareDropdown.appendChild(empty);
 		} else {
-			unselected.forEach(function(r) {
+			unselected.forEach(function(r, i) {
 				var opt = document.createElement('div');
 				opt.className = 'token-select-option';
+				opt.id = 'shareRecipientOption' + i;
+				opt.setAttribute('role', 'option');
 				opt.textContent = r.name ? r.name + ' (' + r.email + ')' : r.email;
 				opt.dataset.email = r.email;
 				shareDropdown.appendChild(opt);
 			});
 		}
 
+		setShareActive(shareActive);
 		updateShareSendButton();
 	}
+
+	// The picker from the keyboard: a combobox over a listbox. Enter, Space or an arrow
+	// opens it, the arrows move the active person, a letter moves to the next name that
+	// starts with it, Enter chooses, and Escape closes it without closing the dialog.
+	var shareActive = -1;
+	function setShareDropdown(open) {
+		shareDropdown.classList.toggle('open', open);
+		shareTokensContainer.classList.toggle('active', open);
+		shareTokensContainer.setAttribute('aria-expanded', open ? 'true' : 'false');
+		if (!open) setShareActive(-1);
+	}
+	function setShareActive(i) {
+		var opts = shareDropdown.querySelectorAll('.token-select-option');
+		shareActive = Math.min(i, opts.length - 1);
+		opts.forEach(function(o, k) { o.classList.toggle('is-active', k === shareActive); });
+		if (shareActive >= 0) shareTokensContainer.setAttribute('aria-activedescendant', opts[shareActive].id);
+		else shareTokensContainer.removeAttribute('aria-activedescendant');
+	}
+	shareTokensContainer.addEventListener('keydown', function(e) {
+		if (e.target !== shareTokensContainer) return;   // a chip's remove button keeps its own keys
+		var open = shareDropdown.classList.contains('open');
+		var opts = Array.from(shareDropdown.querySelectorAll('.token-select-option'));
+		if (e.key === 'Escape' && open) {
+			e.preventDefault();
+			setShareDropdown(false);
+		} else if (!open && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+			e.preventDefault();
+			setShareDropdown(true);
+			setShareActive(0);
+		} else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			setShareActive(Math.max(0, shareActive + (e.key === 'ArrowDown' ? 1 : -1)));
+		} else if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			if (opts[shareActive]) opts[shareActive].click();
+		} else if (e.key.length === 1 && e.key !== ' ') {
+			var next = opts.slice(shareActive + 1).concat(opts.slice(0, shareActive + 1)).find(function(o) {
+				return o.textContent.toLowerCase().indexOf(e.key.toLowerCase()) === 0;
+			});
+			if (next) {
+				setShareDropdown(true);
+				setShareActive(opts.indexOf(next));
+			}
+		}
+	});
 
 	// Open/close dropdown
 	shareTokensContainer.addEventListener('click', function(e) {
@@ -4733,19 +4855,11 @@ function t(key, fallback) {
 			var email = e.target.dataset.email;
 			shareSelectedRecipients = shareSelectedRecipients.filter(function(r) { return r.email !== email; });
 			renderTokenSelect();
-			shareDropdown.classList.add('open');
-			shareTokensContainer.classList.add('active');
+			setShareDropdown(true);
+			shareTokensContainer.focus();   // its button is gone: focus stays in the picker
 			return;
 		}
-		// Toggle dropdown
-		var isOpen = shareDropdown.classList.contains('open');
-		if (isOpen) {
-			shareDropdown.classList.remove('open');
-			shareTokensContainer.classList.remove('active');
-		} else {
-			shareDropdown.classList.add('open');
-			shareTokensContainer.classList.add('active');
-		}
+		setShareDropdown(!shareDropdown.classList.contains('open'));
 	});
 
 	// Select option from dropdown
@@ -4759,17 +4873,13 @@ function t(key, fallback) {
 			shareSelectedRecipients.push(recipient);
 			renderTokenSelect();
 			// Keep dropdown open for more selections
-			shareDropdown.classList.add('open');
-			shareTokensContainer.classList.add('active');
+			setShareDropdown(true);
 		}
 	});
 
 	// Close dropdown on outside click
 	document.addEventListener('click', function(e) {
-		if (!shareTokenSelect.contains(e.target)) {
-			shareDropdown.classList.remove('open');
-			shareTokensContainer.classList.remove('active');
-		}
+		if (!shareTokenSelect.contains(e.target)) setShareDropdown(false);
 	});
 
 	// Open share modal
@@ -4872,6 +4982,7 @@ function t(key, fallback) {
 			timestamp: now,
 		});
 		renderMessages();
+		announce(messagesList.lastElementChild.textContent);   // the banner's own words
 
 		// Persist to backend (fire-and-forget)
 		apiRequest('/conversations/' + encodeURIComponent(currentConversationId) + '/share-event', {
@@ -4897,6 +5008,7 @@ function t(key, fallback) {
 			timestamp: now,
 		});
 		renderMessages();
+		announce(messagesList.lastElementChild.textContent);
 
 		// Persist to backend (fire-and-forget)
 		if (currentConversationId) {
@@ -4928,6 +5040,56 @@ function t(key, fallback) {
 
 	shareModal.addEventListener('click', function(e) {
 		if (e.target === shareModal) shareModal.classList.remove('visible');
+	});
+
+	// =============================================
+	// DIALOGS: the Customer Chat dialog's rules, for every .modal-overlay
+	// =============================================
+	// A dialog opens and closes by its `visible` class, from many places; one observer
+	// per dialog gives every one of them the same rules. Opening moves focus onto the
+	// dialog (named by its heading), unless the opener already focused a field in it;
+	// Tab and Shift+Tab wrap at its ends; Escape is its close button; and closing hands
+	// focus back to the control it was opened from.
+	var focusedOutside = null;
+	document.addEventListener('focusin', function (e) {
+		if (!e.target.closest('.modal-overlay')) focusedOutside = e.target;
+	});
+	document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
+		var box = overlay.querySelector('.modal');
+		var opener = null;
+		function stops() {
+			return Array.prototype.filter.call(box.querySelectorAll('button, [href], input, select, textarea, [tabindex="0"]'), function (el) {
+				for (var at = el; at !== box; at = at.parentElement) {
+					if (at.hidden || at.disabled || getComputedStyle(at).display === 'none') return false;
+				}
+				return true;
+			});
+		}
+		new MutationObserver(function () {
+			var open = overlay.classList.contains('visible');
+			if (open === !!opener) return;
+			if (open) {
+				opener = focusedOutside || document.body;
+				if (!box.contains(document.activeElement)) box.focus();
+				return;
+			}
+			var back = opener;
+			opener = null;
+			if ((box.contains(document.activeElement) || document.activeElement === document.body) && back.isConnected) back.focus();
+		}).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+		overlay.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape' && !e.defaultPrevented) {
+				e.preventDefault();
+				overlay.querySelector('.modal-close').click();
+			} else if (e.key === 'Tab') {
+				var list = stops(), first = list[0], last = list[list.length - 1];
+				var at = document.activeElement;
+				if (e.shiftKey ? (at === first || at === box) : at === last) {
+					e.preventDefault();
+					(e.shiftKey ? last : first).focus();
+				}
+			}
+		});
 	});
 
 	// =============================================
