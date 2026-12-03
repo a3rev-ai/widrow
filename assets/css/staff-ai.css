@@ -1365,7 +1365,7 @@ body {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 4px;
+	gap: 8px;
 	padding-top: 4px;
 	margin-left: -6px;
 }

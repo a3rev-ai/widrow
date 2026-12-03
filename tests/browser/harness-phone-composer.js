@@ -224,14 +224,14 @@ MATRIX.forEach(function (m) {
 	if (ICONS[m[0]]) {
 		check('  and it is the 48 by 48 round button, showing ' + ICONS[m[0]].join(', ') + (m[0].indexOf('End') > -1 ? ' on the live red' : ''),
 			r.sendWidth === '48px' && r.sendHeight === '48px' && JSON.stringify(r.icons) === JSON.stringify(ICONS[m[0]]) &&
-			(m[0].indexOf('End') > -1 ? r.sendBg === '#d63638' : r.sendBg === '#2271b1'), JSON.stringify(r));
+			(m[0].indexOf('End') > -1 ? r.sendBg === 'var(--banner-error-bg)' : r.sendBg === 'var(--brass)'), JSON.stringify(r));
 	}
 });
 
 // ── Desktop: where conversation mode is on, the button is a size up from the mic ──
-check('desktop: with conversation mode on the button is 40 by 40, larger than the 32 mic; round',
-	decl(null, '.send-btn[data-voice]').width === '40px' && decl(null, '.send-btn[data-voice]').height === '40px' &&
-	decl(null, '.mic-btn').width === '32px' && decl(null, '.send-btn')['border-radius'] === '50%');
+check('desktop: with conversation mode on the button is 48 by 48, larger than the 44 mic; round',
+	decl(null, '.send-btn[data-voice]').width === '48px' && decl(null, '.send-btn[data-voice]').height === '48px' &&
+	decl(null, '.mic-btn').width === '44px' && decl(null, '.send-btn')['border-radius'] === '50%');
 
 // What is DRAWN at desktop width (no phone query): a hidden mic is not drawn beside the role button.
 (function () {
