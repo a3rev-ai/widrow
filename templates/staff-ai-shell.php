@@ -228,7 +228,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							</svg>
 							<?php echo esc_html__( 'Go to website', 'widrow-ai' ); ?>
 						</a>
-						<button type="button" id="overflowThemeToggle" aria-pressed="false">
+						<button type="button" id="overflowThemeToggle" aria-label="<?php echo esc_attr__( 'Dark theme', 'widrow-ai' ); ?>" aria-pressed="false">
 							<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 								<circle cx="12" cy="12" r="5"></circle>
 								<line x1="12" y1="1" x2="12" y2="3"></line>
@@ -633,8 +633,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<div class="form-group">
 							<label class="form-label" id="shareRecipientLabel"><?php echo esc_html__( 'Share with', 'widrow-ai' ); ?></label>
 							<div class="token-select" id="shareRecipientTokenSelect">
-								<div class="token-select-tokens" id="shareRecipientTokens" role="combobox" tabindex="0" aria-labelledby="shareRecipientLabel" aria-haspopup="listbox" aria-expanded="false" aria-controls="shareRecipientDropdown">
-									<span class="token-select-placeholder" id="shareRecipientPlaceholder"><?php echo esc_html__( 'Click to select recipients...', 'widrow-ai' ); ?></span>
+								<div class="token-select-tokens" id="shareRecipientTokens" role="group" aria-labelledby="shareRecipientLabel">
+									<span class="token-select-placeholder" id="shareRecipientPlaceholder" role="combobox" tabindex="0" aria-labelledby="shareRecipientLabel" aria-haspopup="listbox" aria-expanded="false" aria-controls="shareRecipientDropdown"><?php echo esc_html__( 'Click to select recipients...', 'widrow-ai' ); ?></span>
 								</div>
 								<div class="token-select-dropdown" id="shareRecipientDropdown" role="listbox" aria-labelledby="shareRecipientLabel"></div>
 							</div>

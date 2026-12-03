@@ -548,7 +548,7 @@ body {
 .conversation-item-main {
 	flex: 1;
 	min-width: 0;
-	/* A button (11.7.1) that looks as the span it replaced did. */
+	/* A button that looks as the span it replaced did. */
 	padding: 0;
 	border: none;
 	background: none;
@@ -1784,7 +1784,7 @@ body {
 }
 
 .modal-title {
-	margin: 0; /* a heading since 11.7.1 */
+	margin: 0;
 	font-size: 20px;
 	font-weight: 600;
 	letter-spacing: -0.025em;
@@ -1966,6 +1966,16 @@ body {
 	pointer-events: none;
 }
 
+/* The placeholder is the picker's combobox, hidden from sight once people are chosen:
+   the ring goes round the whole box. */
+.token-select-placeholder:focus-visible {
+	outline: none;
+}
+.token-select-tokens:has(.token-select-placeholder:focus-visible) {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
 .token-select-chip {
 	background: var(--chip-bg);
 	border: 1px solid var(--chip-border);
@@ -1983,7 +1993,7 @@ body {
 }
 
 .token-select-chip-remove {
-	padding: 0; /* a button since 11.7.1 */
+	padding: 0;
 	border: none;
 	background: none;
 	color: inherit;

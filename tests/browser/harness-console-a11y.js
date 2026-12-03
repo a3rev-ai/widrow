@@ -20,7 +20,7 @@
  *    past conversation opened in silence.
  *  - A checkbox's target is at least 24 by 24 (the stylesheet, read as text).
  *
- * Needs `php` on the path (the export). Bite: on 11.7.0, 48 of the 50 checks it
+ * Needs `php` on the path (the export). Bite: on 11.7.0, 52 of the 54 checks it
  * reaches fail; the two that pass are Create moving focus in, which it always did.
  */
 const fs = require('fs');
@@ -124,7 +124,7 @@ function announcer(t) {
 	return live.length === 1 && live[0].classList.contains('sr-only') ? live[0] : null;
 }
 
-const INTERACTIVE = 'a[href], button, input, select, textarea, [tabindex], [role="button"], [role="link"], [role="menuitem"], [role="option"]';
+const INTERACTIVE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]), [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="combobox"]';
 const nested = root => Array.from(root.querySelectorAll(INTERACTIVE)).filter(el => el.parentElement.closest(INTERACTIVE));
 
 function sse() {
@@ -250,8 +250,29 @@ async function send(t, text) {
 		t.press(theme);
 		check('both theme buttons say whether the dark theme is on, and follow a change',
 			before === 'false,false' && theme.getAttribute('aria-pressed') === 'true' &&
-			item.getAttribute('aria-pressed') === 'true' && nameOf(theme) === 'Dark theme',
-			'before=' + before + ' after=' + theme.getAttribute('aria-pressed') + ',' + item.getAttribute('aria-pressed') + ' name=' + nameOf(theme));
+			item.getAttribute('aria-pressed') === 'true' && nameOf(theme) === 'Dark theme' && nameOf(item) === 'Dark theme',
+			'before=' + before + ' after=' + theme.getAttribute('aria-pressed') + ',' + item.getAttribute('aria-pressed') + ' names=' + nameOf(theme) + ',' + nameOf(item));
+
+		// A dialog whose opener a redraw took away hands focus to something that exists.
+		const gone = t.d.body.appendChild(t.d.createElement('button'));
+		gone.focus();
+		t.click(t.$('#createBtn'));
+		await wait(10);
+		gone.remove();
+		t.key(t.focused(), 'Escape');
+		await wait(10);
+		check('a dialog whose opener is gone gives focus to the composer when it closes',
+			!t.$('#createModal').classList.contains('visible') && t.focused() === t.$('#composerInput'),
+			'focus=' + t.focused().outerHTML.slice(0, 60));
+
+		// One Escape, one layer: a dialog opened over the open drawer closes alone.
+		t.press(t.$('#menuToggle'));
+		t.press(t.$('#createBtn'));
+		await wait(10);
+		t.key(t.focused(), 'Escape');
+		await wait(10);
+		check('Escape in a dialog opened over the drawer closes the dialog and leaves the drawer open',
+			!t.$('#createModal').classList.contains('visible') && t.$('#sidebar').classList.contains('open'));
 	}
 
 	// ── The Share picker, keyboard alone ───────────────────────────────────────
@@ -262,11 +283,18 @@ async function send(t, text) {
 		await wait(10);
 		t.press(t.$('#shareBtn'));
 		await wait(20);
-		const box = t.$('#shareRecipientTokens');
+		const group = t.$('#shareRecipientTokens');
+		const box = t.$('#shareRecipientPlaceholder');
 		const list = t.$('#shareRecipientDropdown');
-		check('the picker is a combobox named "Share with", in the Tab order, collapsed',
+		check('the picker is a group holding a combobox, both named "Share with"; the combobox in the Tab order, collapsed',
+			group.getAttribute('role') === 'group' && nameOf(group) === 'Share with' && !group.hasAttribute('tabindex') &&
 			box.getAttribute('role') === 'combobox' && box.tabIndex === 0 && nameOf(box) === 'Share with' &&
 			box.getAttribute('aria-expanded') === 'false' && list.getAttribute('role') === 'listbox');
+		t.click(group);
+		const clickOpens = box.getAttribute('aria-expanded') === 'true' && list.classList.contains('open');
+		t.click(group);
+		check('a click anywhere in the box still opens and closes the list',
+			clickOpens && box.getAttribute('aria-expanded') === 'false' && !list.classList.contains('open'));
 		box.focus();
 		t.key(box, 'ArrowDown');
 		const active = () => t.d.getElementById(box.getAttribute('aria-activedescendant') || 'none');
@@ -280,6 +308,9 @@ async function send(t, text) {
 		check('Enter chooses them; their remove is a button named for them',
 			chip && /Bob/.test(chip.textContent) && remove && remove.tagName === 'BUTTON' && nameOf(remove) === 'Remove Bob (bob@example.test)',
 			chip ? chip.outerHTML.slice(0, 160) : 'no chip');
+		check('with a person chosen, the combobox is still there and in the Tab order, and no control in the dialog sits inside another',
+			box.isConnected && box.tabIndex === 0 && box.style.display !== 'none' && nested(t.$('#shareModal')).length === 0,
+			nested(t.$('#shareModal')).map(e => e.outerHTML.slice(0, 60)).join(' | '));
 		t.key(box, 'ArrowDown');
 		const reopened = box.getAttribute('aria-expanded') === 'true';
 		t.key(box, 'Escape');
@@ -287,7 +318,7 @@ async function send(t, text) {
 			box.getAttribute('aria-expanded') === 'false' && t.$('#shareModal').classList.contains('visible'));
 		if (remove) { t.press(remove); }
 		check('removing the person from the keyboard takes their chip and keeps focus in the picker',
-			!t.$('.token-select-chip') && box.contains(t.focused()));
+			!t.$('.token-select-chip') && t.focused() === box);
 	}
 
 	// ── The composer, an upload, a picture ─────────────────────────────────────

@@ -382,8 +382,10 @@ function t(key, fallback) {
 
 	menuToggle.addEventListener('click', toggleSidebar);
 	sidebarOverlay.addEventListener('click', toggleSidebar);
+	// An Escape a dialog or menu already took (defaultPrevented), or one that cancels an
+	// input method's composition, is not the drawer's.
 	document.addEventListener('keydown', function (e) {
-		if (e.key === 'Escape' && sidebar.classList.contains('open') && !document.querySelector('.modal-overlay.visible')) {
+		if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing && sidebar.classList.contains('open')) {
 			menuToggle.focus();
 			toggleSidebar();
 		}
@@ -520,7 +522,7 @@ function t(key, fallback) {
 			setOverflow(false);
 		});
 		document.addEventListener('keydown', function(e) {
-			if (e.key === 'Escape' && overflowMenu.classList.contains('open')) setOverflow(false, true);
+			if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing && overflowMenu.classList.contains('open')) setOverflow(false, true);
 		});
 		overflowMenu.addEventListener('click', function(e) {
 			e.stopPropagation();
@@ -2657,7 +2659,7 @@ function t(key, fallback) {
 			var nameEl = chipEl.querySelector('.upload-chip-name');
 			if (nameEl) nameEl.title = f.file.name;
 			var removeEl = chipEl.querySelector('.upload-chip-remove, .upload-tile-remove');
-			removeEl.setAttribute('aria-label', t('removeNamed', 'Remove %s').replace('%s', f.file.name));
+			removeEl.setAttribute('aria-label', t('removeNamed', 'Remove %s').replace('%s', function () { return f.file.name; }));
 			var why = chipEl.querySelector('.upload-chip-error');
 			if (f.error && !why) {
 				why = chipEl.appendChild(document.createElement('span'));
@@ -2788,7 +2790,7 @@ function t(key, fallback) {
 		} catch (err) {
 			entry.status = 'failed';
 			entry.error = err.message || t('uploadFailed', 'Upload failed');
-			announce(t('uploadFailedNamed', 'Could not upload %s.').replace('%s', entry.file.name) + ' ' + entry.error);
+			announce(t('uploadFailedNamed', 'Could not upload %s.').replace('%s', function () { return entry.file.name; }) + ' ' + entry.error);
 		}
 
 		renderStagedFiles();
@@ -2922,7 +2924,7 @@ function t(key, fallback) {
 					var opener = document.createElement('button');
 					opener.type = 'button';
 					opener.className = 'message-image-open';
-					opener.setAttribute('aria-label', t('openImageNamed', 'Open %s').replace('%s', att.name));
+					opener.setAttribute('aria-label', t('openImageNamed', 'Open %s').replace('%s', function () { return att.name; }));
 					opener.appendChild(img);
 					opener.addEventListener('click', function() {
 						if (att.openUrl) { openAttachment(att.openUrl, att.name); return; }
@@ -4753,7 +4755,9 @@ function t(key, fallback) {
 		chips.forEach(function(c) { c.remove(); });
 
 		// Show/hide placeholder
-		shareTokenPlaceholder.style.display = shareSelectedRecipients.length > 0 ? 'none' : '';
+		// The placeholder is the picker's combobox: with people chosen it is hidden from
+		// sight, not removed, so the keyboard still reaches it after their chips.
+		shareTokenPlaceholder.classList.toggle('sr-only', shareSelectedRecipients.length > 0);
 
 		// Add chips for selected recipients — {email, name} objects
 		shareSelectedRecipients.forEach(function(r) {
@@ -4771,7 +4775,7 @@ function t(key, fallback) {
 			removeBtn.type = 'button';
 			removeBtn.className = 'token-select-chip-remove';
 			removeBtn.dataset.email = r.email;
-			removeBtn.setAttribute('aria-label', t('removeNamed', 'Remove %s').replace('%s', label.textContent));
+			removeBtn.setAttribute('aria-label', t('removeNamed', 'Remove %s').replace('%s', function () { return label.textContent; }));
 			removeBtn.textContent = '\u00d7';
 			chip.appendChild(removeBtn);
 
@@ -4805,25 +4809,26 @@ function t(key, fallback) {
 		updateShareSendButton();
 	}
 
-	// The picker from the keyboard: a combobox over a listbox. Enter, Space or an arrow
+	// The picker from the keyboard: the placeholder is a combobox over a listbox, beside
+	// the chips (their remove buttons are not inside it). Enter, Space or an arrow
 	// opens it, the arrows move the active person, a letter moves to the next name that
 	// starts with it, Enter chooses, and Escape closes it without closing the dialog.
 	var shareActive = -1;
 	function setShareDropdown(open) {
 		shareDropdown.classList.toggle('open', open);
 		shareTokensContainer.classList.toggle('active', open);
-		shareTokensContainer.setAttribute('aria-expanded', open ? 'true' : 'false');
+		shareTokenPlaceholder.setAttribute('aria-expanded', open ? 'true' : 'false');
 		if (!open) setShareActive(-1);
 	}
 	function setShareActive(i) {
 		var opts = shareDropdown.querySelectorAll('.token-select-option');
 		shareActive = Math.min(i, opts.length - 1);
 		opts.forEach(function(o, k) { o.classList.toggle('is-active', k === shareActive); });
-		if (shareActive >= 0) shareTokensContainer.setAttribute('aria-activedescendant', opts[shareActive].id);
-		else shareTokensContainer.removeAttribute('aria-activedescendant');
+		if (shareActive >= 0) shareTokenPlaceholder.setAttribute('aria-activedescendant', opts[shareActive].id);
+		else shareTokenPlaceholder.removeAttribute('aria-activedescendant');
 	}
-	shareTokensContainer.addEventListener('keydown', function(e) {
-		if (e.target !== shareTokensContainer) return;   // a chip's remove button keeps its own keys
+	shareTokenPlaceholder.addEventListener('keydown', function(e) {
+		if (e.isComposing) return;
 		var open = shareDropdown.classList.contains('open');
 		var opts = Array.from(shareDropdown.querySelectorAll('.token-select-option'));
 		if (e.key === 'Escape' && open) {
@@ -4858,7 +4863,7 @@ function t(key, fallback) {
 			shareSelectedRecipients = shareSelectedRecipients.filter(function(r) { return r.email !== email; });
 			renderTokenSelect();
 			setShareDropdown(true);
-			shareTokensContainer.focus();   // its button is gone: focus stays in the picker
+			shareTokenPlaceholder.focus();   // its button is gone: focus stays in the picker
 			return;
 		}
 		setShareDropdown(!shareDropdown.classList.contains('open'));
@@ -5075,12 +5080,14 @@ function t(key, fallback) {
 				if (!box.contains(document.activeElement)) box.focus();
 				return;
 			}
-			var back = opener;
+			// An opener a redraw has taken away (a card's ⋯, a menu item): the open page's
+			// title, else the composer.
+			var back = opener.isConnected ? opener : (openPage && openPage.title) || composerInput;
 			opener = null;
-			if ((box.contains(document.activeElement) || document.activeElement === document.body) && back.isConnected) back.focus();
+			if (box.contains(document.activeElement) || document.activeElement === document.body) back.focus();
 		}).observe(overlay, { attributes: true, attributeFilter: ['class'] });
 		overlay.addEventListener('keydown', function (e) {
-			if (e.key === 'Escape' && !e.defaultPrevented) {
+			if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) {
 				e.preventDefault();
 				overlay.querySelector('.modal-close').click();
 			} else if (e.key === 'Tab') {
@@ -8627,6 +8634,8 @@ function t(key, fallback) {
 				// AFTER the reload, or loadAll's own "Loading…" clobbers it in the
 				// same tick and the user never sees the confirmation (round-2).
 				await loadAll();
+				// The redraw took the card's ⋯ that the dialog gave focus back to.
+				if (editingTaskId && menuCards[editingTaskId]) menuCards[editingTaskId].btn.focus();
 				setStatus(paneStatus, payload.cadence === 'manual'
 					? t('taskSavedManual', 'Saved. Run it any time with its Run now button.')
 					: t('taskSaved', 'Saved. Your task follows its schedule from the next send time.'), 'ok');
