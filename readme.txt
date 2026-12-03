@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 11.6.8
+Stable tag: 11.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,13 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 11.7.0 - 2026-12-03 =
+* Feature - The Staff AI console has a new look, in its light and dark themes: ivory and deep teal backgrounds, a dark teal sidebar, and one brass button for the main action on each screen (Send, in the chat).
+* Tweak - Every button, link and field in the Staff AI console now shows a clear ring when you reach it with the keyboard, and the current conversation is marked with a bar and bold text as well as a shade.
+* Tweak - Text, field edges and status words in the Staff AI console are easier to read in both themes, and links inside replies are underlined.
+* Tweak - Buttons in the Staff AI console are larger and easier to tap, and the conversation options button is always shown.
+* Tweak - The Staff AI console's typing dots, cursor, spinners and other animations stop when your device asks for reduced motion.
 
 = 11.6.8 - 2026-11-30 =
 * Tweak - Staff AI's attach button now takes .svg files. An SVG shows in the conversation as a file, not a picture. Ask for it to be saved and, once checked, it is kept in your documents.
