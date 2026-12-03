@@ -752,7 +752,7 @@ function bootConsole(opts) {
 		/\.def-cc-dictation-wave span\s*\{[^}]*background:\s*var\(--def-cc-primary\)/.test(CC_CSS) &&
 			/\.def-cc-dictation-wave span\s*\{[^}]*transition:\s*none/.test(reducedBlocks(CC_CSS)));
 	check('look — the console\'s wave bars are its own recording red; under reduced motion they have no transition',
-		/\.dictation-wave span\s*\{[^}]*background:\s*#d63638/.test(SA_CSS) &&
+		/\.dictation-wave span\s*\{[^}]*background:\s*var\(--banner-error-text\)/.test(SA_CSS) &&
 			/\.dictation-wave span\s*\{[^}]*transition:\s*none/.test(reducedBlocks(SA_CSS)));
 	const micMarkup = extract.phpToHtml(extract.element(extract.templateSource(), 'button', l => l.includes('id="micBtn"'), 'micBtn'), 'micBtn');
 	check('look — the console\'s mic carries a stop square, and the box a wave, in the shipped markup',

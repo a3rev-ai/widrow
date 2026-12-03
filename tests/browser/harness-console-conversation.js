@@ -268,9 +268,9 @@ async function run(label, fn) {
 			JSON.stringify({ listening, still, speaking }));
 		const rule = sel => (new RegExp(sel.replace(/[.[\]"=]/g, '\\$&') + '\\s*\\{([^}]*)\\}').exec(CSS) || [])[1] || '';
 		const reduced = /@media \(prefers-reduced-motion: reduce\) \{\s*\/\*[^*]*\*\/\s*\.talk-orb \{\s*transform: none !important;/.test(CSS);
-		check('colours: grey connecting (and before any state), blue listening, orange speaking; it does not move under reduced motion',
-			/#9ca3af/.test(rule('.talk-orb')) && /#2563eb/.test(rule('.talk-orb[data-state="listening"]')) &&
-			/#f97316/.test(rule('.talk-orb[data-state="speaking"]')) && reduced);
+		check('colours: grey connecting (and before any state), teal listening, brass speaking; it does not move under reduced motion',
+			/var\(--border-medium\)/.test(rule('.talk-orb')) && /var\(--accent\)/.test(rule('.talk-orb[data-state="listening"]')) &&
+			/var\(--brass\)/.test(rule('.talk-orb[data-state="speaking"]')) && reduced);
 		c.cb.onLevel(0.5, 1);
 		const largest = parseFloat(t.orb().style.transform.slice(6));
 		const height = parseFloat(/[\s;]height:\s*([\d.]+)px/.exec(rule('.talk-orb'))[1]);
