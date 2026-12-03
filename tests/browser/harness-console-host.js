@@ -273,10 +273,10 @@ function click(window, el) {
 			img.src = 'blob:thumb';
 		};
 		const api = new window.Function('window', 'document', 'StaffAIConfig', 'currentConversationId', 'isIOS',
-			'shareFile', 'openHostFile', 'hostImage', 'dataUrlToBlob', 'messagesContainer',
+			'shareFile', 'openHostFile', 'hostImage', 'dataUrlToBlob', 'messagesContainer', 't',
 			ATTACH + '\nreturn { attachmentUrl, storedAttachment, appendFileAttachments };')(
 			window, document, window.StaffAIConfig, 'th-1', () => false, () => {}, () => {}, hostImage, () => null,
-			document.getElementById('messages'));
+			document.getElementById('messages'), (k, d) => d);
 		check('an attachment\'s address is host.attachmentUrl(thread, file, variant)',
 			api.attachmentUrl('f-1', 'thumbnail') === DOOR + '/attachment/th-1/f-1/thumbnail');
 		const box = document.getElementById('messages');

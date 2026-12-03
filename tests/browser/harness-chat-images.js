@@ -61,14 +61,15 @@ function bootRender(opts) {
 	window.open = function (url, target) { calls.opened.push({ url: url, target: target }); return null; };
 	const api = new window.Function(
 		'window', 'document', 'StaffAIConfig', 'currentConversationId', 'messagesContainer',
-		'isIOS', 'shareFile', 'dataUrlToBlob', 'URL',
+		'isIOS', 'shareFile', 'dataUrlToBlob', 'URL', 't',
 		RENDER + '\nreturn { appendFileAttachments: appendFileAttachments, storedAttachment: storedAttachment, attachmentUrl: attachmentUrl };'
 	)(
 		window, document, { homeUrl: 'https://e.test/' }, opts.thread === undefined ? 'staff-1a2b' : opts.thread, container,
 		function () { return !!opts.ios; },
 		function (url, name) { calls.shared.push({ url: url, name: name }); },
 		function () { return {}; },
-		{ createObjectURL: function () { calls.blobs++; return 'blob:e.test/1'; }, revokeObjectURL: function () {} }
+		{ createObjectURL: function () { calls.blobs++; return 'blob:e.test/1'; }, revokeObjectURL: function () {} },
+		function (k, d) { return d; }
 	);
 	return { window, document, container, api, calls };
 }
@@ -187,12 +188,12 @@ function bootRail(opts) {
 	}
 	const api = new window.Function(
 		'window', 'document', 'apiRequest', 'fetch', 'renderStagedFiles', 'updateSendButton',
-		'getMimeFromExtension', 'currentConversationId', 't', 'UPLOAD_BLOB_MAX_RETRIES', 'UPLOAD_BLOB_BACKOFF_MS',
+		'getMimeFromExtension', 'currentConversationId', 't', 'UPLOAD_BLOB_MAX_RETRIES', 'UPLOAD_BLOB_BACKOFF_MS', 'announce',
 		RAIL + '\nreturn { uploadSingleFile: uploadSingleFile };'
 	)(
 		window, window.document, apiRequest, fetch, function () {}, function () {},
 		function (name) { return /\.png$/.test(name) ? 'image/png' : 'application/pdf'; }, 'staff-1a2b',
-		function (k, d) { return d; }, 0, []
+		function (k, d) { return d; }, 0, [], function () {}
 	);
 	return { window, api, calls };
 }

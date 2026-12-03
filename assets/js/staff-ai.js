@@ -1257,6 +1257,8 @@ function t(key, fallback) {
 		// Matching it would mean Escape could never leave Projects at all.
 		if (document.querySelector('.chat-menu:not([hidden]), .console-menu:not([hidden])')) return;
 		if (document.querySelector('.modal-overlay.visible')) return;
+		// The drawer and the header's overflow menu close on their own Escape first.
+		if (document.querySelector('.sidebar.open, .header-overflow-menu.open')) return;
 		// Escape belongs to whatever the user is editing before it belongs to the
 		// page: the Documents inline "Move to project…" editor, the search field,
 		// any form control. Leaving would discard that state under them.
@@ -2197,7 +2199,7 @@ function t(key, fallback) {
 			if (wasOpen) return;
 
 			var menu = document.createElement('div');
-			menu.className = 'console-menu ' + (opts.menuClass || 'console-menu-drop');
+			menu.className = opts.menuClass ? 'console-menu ' + opts.menuClass : 'console-menu console-menu-drop';
 			menu.setAttribute('role', 'menu');
 			menu.setAttribute('aria-label', opts.label);
 			menu.addEventListener('click', function (e) { e.stopPropagation(); });

@@ -60,7 +60,7 @@ function boot(script, opts) {
     errorBanner: document.getElementById('errorBanner'), composerInput: document.getElementById('composerInput'),
     location: { reload: () => { state.reloads++; } },
     ReadableStream: (opts || {}).noStream ? undefined : function () {},
-    messages: [], renderMessages() {}, autoResize() {}, updateSendButton() {}, hideInfo() {},
+    messages: [], renderMessages() {}, renderMarkdown: s => s, autoResize() {}, updateSendButton() {}, hideInfo() {},
     hasActiveFiles: () => false, stagedFiles: [], classifySuggestionOutcome: () => ({}),
     endConversation() {}, browserTimezone: () => '', clearStagedFiles() {},
     loadConversations() {}, rememberConversation() {}, updateReadOnlyState() {}, recoverTurn: async () => false, afterSpokenTurn() {},

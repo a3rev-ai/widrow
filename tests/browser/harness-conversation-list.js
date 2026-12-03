@@ -271,7 +271,8 @@ const history = () => Array.from({ length: 12 }, (_, i) => ({
 	t.render();
 	const row = id => t.list.querySelector('.conversation-item[data-id="' + id + '"]');
 	row('c2').dispatchEvent(new t.window.MouseEvent('click', { bubbles: true }));
-	row('c4').dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+	// Enter on the row's open button is that button's click (11.7.1: a real button).
+	row('c4').querySelector('button.conversation-item-main').click();
 	check('a row tapped, and a row opened with Enter, clear the line before the chat loads',
 		t.calls.join(',') === 'clear,load c2,clear,load c4', t.calls.join(','));
 	t.calls.length = 0;

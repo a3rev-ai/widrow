@@ -53,7 +53,7 @@ function boot() {
     loadConversations() {}, rememberConversation() {}, updateReadOnlyState() {}, recoverTurn: async () => false,
     afterSpokenTurn() {}, removeTypingMessage() {}, dropUnfilledTranscript() {}, renderMarkdown: s => s,
     renderToolStatus: () => document.createElement('div'), completeToolStatus() {}, applyCitations() {},
-    buildCitationMap: () => ({}), createToolOutputCard: () => null, handleSpokenStop: () => false,
+    buildCitationMap: () => ({}), createToolOutputCard: () => null, handleSpokenStop: () => false, clearAnnouncer() {}, sayReply() {},
     wpFetch: (url, init) => deps.fetch(url, init), apiRequest: async () => ({}),
     uploadAllStagedFiles: async () => ({ success: true, fileIds: [] }), console: { info() {}, error() {} }
   };
