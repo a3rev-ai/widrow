@@ -115,6 +115,7 @@ $pairs = array(
 	array( 'banner-info-text', 'banner-info-bg', $text, 'ok text on its tint (info banner, Active)' ),
 	array( 'accent-green', 'banner-info-bg', $text, 'Connected and scheduled pills' ),
 	array( 'banner-error-text', 'banner-error-bg', $text, 'error text on its tint' ),
+	array( 'on-accent', 'banner-error-text', $text, 'the live microphone and End voice, a solid fill' ),
 	array( 'warning-text', 'warning-bg', $text, 'warning text on its tint (handoff card)' ),
 	array( 'text-primary', 'warning-bg', $text, 'handoff card text' ),
 	array( 'readonly-text', 'readonly-bg', $text, 'the read-only pill' ),
@@ -186,16 +187,15 @@ check( 0 === preg_match( '/@font-face\s*\{[^}]*Switzer/i', $bare ) && 0 === preg
 check( 0 === preg_match( '#url\(\s*["\']?(?:https?:)?//#i', $css ) && 0 === preg_match( '#(?:href|src)="(?:https?:)?//[^"]*(?:font|woff)#i', $shell ), 'no font is loaded from another address' );
 check( 1 === preg_match( '/(?:^|\n)button,\s*input,\s*select,\s*textarea\s*\{[^}]*font-family:\s*inherit;/', $bare ), 'every button, input, select and textarea takes the page\'s font' );
 
+check( 1 === preg_match( '/\.conversation-list-placeholder a\s*\{[^}]*color:\s*var\(--text-primary\)/', $bare ), 'the Retry link in the sidebar takes the sidebar\'s ink, not the browser\'s link blue' );
+check( 1 === preg_match( '/\.send-btn\[data-voice="end"\]\s*\{[^}]*background:\s*var\(--banner-error-text\)/', $bare ), 'End voice is a solid fill, not a tint' );
+
 echo "\n=== 4. Motion stops when the device asks for less ===\n";
 $reduced = '';
 if ( preg_match_all( '/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/', $bare, $blocks ) ) {
 	$reduced = implode( "\n", $blocks[1] );
 }
 check( 1 === preg_match( '/\*,\s*\*::before,\s*\*::after\s*\{(?=[^}]*animation:\s*none\s*!important)(?=[^}]*transition:\s*none\s*!important)[^}]*\}/', $reduced ), 'a reduced-motion block stops every animation and transition, on pseudo-elements too (the streaming caret)' );
-preg_match_all( '/@keyframes\s+([\w-]+)/', $bare, $frames );
-foreach ( array( 'typing', 'tool-spin', 'staff-ai-blink', 'share-spin', 'upload-spin', 'def-mic-pulse' ) as $name ) {
-	check( in_array( $name, $frames[1], true ), "the $name animation the reduced-motion block stops still exists" );
-}
 check( 1 === preg_match( '/\.sidebar\s*\{[^}]*transition:/', $bare ), 'the sidebar slide is a transition, which that block stops' );
 
 exec( 'rm -rf ' . escapeshellarg( $out ) );

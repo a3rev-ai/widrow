@@ -77,7 +77,6 @@
 	--me-chip: #12554E;
 
 	--accent-green: #1C6B4C;
-	--accent-green-hover: #1C6B4C;
 	--accent-indigo: #0E403C;
 	--avatar-user: #0E403C;
 
@@ -168,7 +167,6 @@
 	--me-ink: #F7F3EA;
 	--me-chip: #236A62;
 
-	--accent-green-hover: #8FD6B0;
 	--accent-indigo: #8FD6C9;
 	--avatar-user: #1B5A53;
 
@@ -345,6 +343,11 @@ body {
 	color: var(--text-tertiary);
 	font-size: 13px;
 	text-align: center;
+}
+
+/* Retry, when the list could not be loaded: the rail's ink, underlined as links are. */
+.conversation-list-placeholder a {
+	color: var(--text-primary);
 }
 
 /* Until the list has loaded: the share modal's spinner, at the text's size. */
@@ -1645,9 +1648,8 @@ body {
 }
 
 .send-btn[data-voice="end"] {
-	background: var(--banner-error-bg);
-	color: var(--banner-error-text);
-	border: 1px solid var(--banner-error-border);
+	background: var(--banner-error-text);
+	color: var(--on-accent);
 }
 
 .message-stopped-note {
@@ -2359,25 +2361,19 @@ html {
 }
 
 /* Live states are the error tint with its own red edge and words, never colour alone. */
-.mic-btn[data-state="listening"] {
-	color: var(--banner-error-text);
-	background: var(--banner-error-bg);
-	border: 1px solid var(--banner-error-border);
-	animation: def-mic-pulse 1.2s ease-in-out infinite;
-}
-
+.mic-btn[data-state="listening"],
 .mic-btn[data-state="listening"]:hover {
-	color: var(--banner-error-text);
-	background: var(--banner-error-bg);
+	color: var(--on-accent);
+	background: var(--banner-error-text);
+	animation: def-mic-pulse 1.2s ease-in-out infinite;
 }
 
 /* Conversation mode: the mic ends it; the orb under the chat says whose turn it is.
    Grey while it connects, teal while it listens (moving with the person's voice),
    brass while she speaks (moving with hers), still when nobody speaks. */
 .mic-btn[data-state="conversation"] {
-	color: var(--banner-error-text);
-	background: var(--banner-error-bg);
-	border: 1px solid var(--banner-error-border);
+	color: var(--on-accent);
+	background: var(--banner-error-text);
 }
 
 .talk-orb {
@@ -3165,10 +3161,6 @@ html {
 	color: var(--banner-error-text);
 }
 
-.integration-btn-danger:hover {
-	color: var(--banner-error-text);
-}
-
 /* =============================================
    My Documents modal (document library — slice 4)
    ============================================= */
@@ -3397,9 +3389,6 @@ html {
 .memory-btn-delete:disabled {
 	opacity: 0.5;
 	cursor: not-allowed;
-}
-.memory-btn-delete:hover {
-	color: var(--banner-error-text);
 }
 
 /* Email Triage schedule (S4b) - reuses the modal + form primitives. */

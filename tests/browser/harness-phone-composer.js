@@ -224,7 +224,7 @@ MATRIX.forEach(function (m) {
 	if (ICONS[m[0]]) {
 		check('  and it is the 48 by 48 round button, showing ' + ICONS[m[0]].join(', ') + (m[0].indexOf('End') > -1 ? ' on the live red' : ''),
 			r.sendWidth === '48px' && r.sendHeight === '48px' && JSON.stringify(r.icons) === JSON.stringify(ICONS[m[0]]) &&
-			(m[0].indexOf('End') > -1 ? r.sendBg === 'var(--banner-error-bg)' : r.sendBg === 'var(--brass)'), JSON.stringify(r));
+			(m[0].indexOf('End') > -1 ? r.sendBg === 'var(--banner-error-text)' : r.sendBg === 'var(--brass)'), JSON.stringify(r));
 	}
 });
 
