@@ -80,7 +80,7 @@ async function bootChat(startUrl, stored, ids, failed) {
     apiRequest: async p => { fetched.push(p); return { messages: [{ role: 'user', content: 'hi' }] }; },
     composerInput: document.getElementById('composerInput'), sidebar: document.createElement('div'),
     t: (k, d) => d, recoverTurn: async () => true, endConversation: noop, clearActiveProject: noop,
-    clearConfirmChips: noop, updateReadOnlyState: noop, renderConversationList: noop, renderMessages: noop,
+    clearConfirmChips: noop, clearAnnouncer: noop, updateReadOnlyState: noop, renderConversationList: noop, renderMessages: noop,
     showError: noop, removeTypingMessage: noop, toggleSidebar: noop, renderProjectChip: noop,
     updateSendButton: noop, hideError: noop, hideInfo: noop
   };

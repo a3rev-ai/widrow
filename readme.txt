@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 11.7.0
+Stable tag: 11.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,14 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 11.7.1 - 2026-12-03 =
+* Fix - In the Staff AI console, Share, Create and the task editor now open as proper dialogs: focus moves into them, Tab stays inside, Escape closes them, and focus goes back to the button that opened them. Screen readers hear each dialog's name, and each close button says which dialog it closes.
+* Fix - A conversation's options menu in the Staff AI sidebar now works from the keyboard: arrow keys move through it and Escape closes it. The open conversation is announced as current, and focus stays on it after it opens.
+* Fix - The Staff AI menu button and the header's More options menu say whether they are open, close with Escape, and put focus back on their button. The theme buttons say whether the dark theme is on.
+* Fix - In the Share dialog, people can be chosen from the keyboard: arrow keys or a name's first letter move through the list, Enter picks a person, and each chosen person has a remove button named for them.
+* Fix - Screen readers now hear a finished reply once, when it is complete, and hear errors and notices. The message box has a name, each attachment's remove button names its file, an upload's failure reason is read out, and a picture in the chat that opens is a button.
+* Fix - The Show archived checkbox on the Projects page is easier to hit.
 
 = 11.7.0 - 2026-12-03 =
 * Feature - The Staff AI console has a new look, in its light and dark themes: ivory and deep teal backgrounds, a dark teal sidebar, and one brass button for the main action on each screen (Send, in the chat).

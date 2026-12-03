@@ -548,6 +548,14 @@ body {
 .conversation-item-main {
 	flex: 1;
 	min-width: 0;
+	/* A button that looks as the span it replaced did. */
+	padding: 0;
+	border: none;
+	background: none;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
 }
 
 .conversation-item-project {
@@ -1776,6 +1784,7 @@ body {
 }
 
 .modal-title {
+	margin: 0;
 	font-size: 20px;
 	font-weight: 600;
 	letter-spacing: -0.025em;
@@ -1794,6 +1803,10 @@ body {
 	font-size: 24px;
 	line-height: 1;
 	flex: none;
+}
+
+.modal:focus {
+	outline: none; /* the dialog itself takes focus as it opens; its controls show the ring */
 }
 
 .modal-close:hover {
@@ -1953,6 +1966,16 @@ body {
 	pointer-events: none;
 }
 
+/* The placeholder is the picker's combobox, hidden from sight once people are chosen:
+   the ring goes round the whole box. */
+.token-select-placeholder:focus-visible {
+	outline: none;
+}
+.token-select-tokens:has(.token-select-placeholder:focus-visible) {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
 .token-select-chip {
 	background: var(--chip-bg);
 	border: 1px solid var(--chip-border);
@@ -1970,6 +1993,11 @@ body {
 }
 
 .token-select-chip-remove {
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+	font-family: inherit;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -2012,7 +2040,8 @@ body {
 	cursor: pointer;
 }
 
-.token-select-option:hover {
+.token-select-option:hover,
+.token-select-option.is-active {
 	background: var(--chip-option-hover);
 }
 
@@ -2887,7 +2916,8 @@ html {
 	z-index: 10;
 }
 
-.upload-chip--failed:hover .upload-chip-error {
+.upload-chip--failed:hover .upload-chip-error,
+.upload-chip--failed:focus-within .upload-chip-error {
 	display: block;
 }
 
@@ -2978,6 +3008,17 @@ html {
 
 .message-image-preview {
 	margin-top: 8px;
+}
+
+.message-image-open {
+	display: block;
+	width: 100%;
+	max-width: 384px;
+	padding: 0;
+	border: none;
+	background: none;
+	font: inherit;
+	cursor: pointer;
 }
 
 .message-image-thumb {
@@ -3559,6 +3600,13 @@ html {
 	font-size: 12px;
 	margin-bottom: 8px;
 	cursor: pointer;
+	position: relative;
+}
+/* The label is the checkbox's target: reach 24px high without moving anything. */
+.projects-archived-toggle::before {
+	content: '';
+	position: absolute;
+	inset: -5px 0;
 }
 .documents-project-filter {
 	margin: 8px 0;

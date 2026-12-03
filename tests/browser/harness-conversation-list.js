@@ -271,8 +271,9 @@ const history = () => Array.from({ length: 12 }, (_, i) => ({
 	t.render();
 	const row = id => t.list.querySelector('.conversation-item[data-id="' + id + '"]');
 	row('c2').dispatchEvent(new t.window.MouseEvent('click', { bubbles: true }));
-	row('c4').dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-	check('a row tapped, and a row opened with Enter, clear the line before the chat loads',
+	// Enter on the row's open button is that button's click.
+	row('c4').querySelector('button.conversation-item-main').click();
+	check('a row tapped, and a row opened from its button, clear the line before the chat loads',
 		t.calls.join(',') === 'clear,load c2,clear,load c4', t.calls.join(','));
 	t.calls.length = 0;
 	row('c5').querySelector('.conversation-menu-btn').dispatchEvent(new t.window.MouseEvent('click', { bubbles: true }));

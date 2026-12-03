@@ -37,7 +37,7 @@ function boot() {
     window, document, console: { error: noop }, t: (k, d) => d,
     composerInput: document.getElementById('composerInput'), newChatBtn: document.getElementById('newChatBtn'),
     sidebar: document.createElement('div'), toggleSidebar: noop, endConversation: noop, showChat: noop,
-    clearConfirmChips: noop, updateReadOnlyState: noop, renderConversationList: noop, renderMessages: noop,
+    clearConfirmChips: noop, clearAnnouncer: noop, updateReadOnlyState: noop, renderConversationList: noop, renderMessages: noop,
     updateSendButton: noop, hideError: noop, hideInfo: noop, showError: noop, rememberConversation: noop,
     apiRequest: async () => ({ messages: [] })
   };

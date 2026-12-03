@@ -49,6 +49,7 @@ const STAFF_HEAD = `
 	function rememberConversation() {}
 	function updateReadOnlyState() {}
 	function showError() {}
+	function sayReply() {}
 	function endConversation() {}
 	var turnReleased = false;                          // V-S6b's guard, outside this slice
 	function handleSpokenStop() { return false; }      // V-S6b, outside this slice
