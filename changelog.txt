@@ -1,5 +1,9 @@
 *** Widrow AI Changelog ***
 
+= 11.8.0 - 2026/12/05 =
+* Feature - In the Staff AI console, every file you attach in a chat has an options menu: Save to Documents, Save to a Project, or Delete.
+* Feature - Deleting a file removes it at once and shows "File deleted" in its place; Staff AI can no longer open it, and copies you saved stay.
+
 = 11.7.1 - 2026/12/03 =
 * Fix - In the Staff AI console, Share, Create and the task editor now open as proper dialogs: focus moves into them, Tab stays inside, Escape closes them, and focus goes back to the button that opened them. Screen readers hear each dialog's name, and each close button says which dialog it closes.
 * Fix - A conversation's options menu in the Staff AI sidebar now works from the keyboard: arrow keys move through it and Escape closes it. The open conversation is announced as current, and focus stays on it after it opens.

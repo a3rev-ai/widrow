@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 11.7.1
+Stable tag: 11.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,10 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 11.8.0 - 2026-12-05 =
+* Feature - In the Staff AI console, every file you attach in a chat has an options menu: Save to Documents, Save to a Project, or Delete.
+* Feature - Deleting a file removes it at once and shows "File deleted" in its place; Staff AI can no longer open it, and copies you saved stay.
 
 = 11.7.1 - 2026-12-03 =
 * Fix - In the Staff AI console, Share, Create and the task editor now open as proper dialogs: focus moves into them, Tab stays inside, Escape closes them, and focus goes back to the button that opened them. Screen readers hear each dialog's name, and each close button says which dialog it closes.

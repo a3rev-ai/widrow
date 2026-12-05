@@ -150,7 +150,7 @@ function boot(opts) {
 		classifySuggestionOutcome: () => ({}), browserTimezone: () => '', clearStagedFiles() {}, uploadAllStagedFiles: async () => ({ success: true, fileIds: [] }),
 		renderMarkdown: s => '<p>' + String(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') + '</p>',
 		applyCitations() {}, buildCitationMap: () => ({}), createToolOutputCard: () => null,
-		appendFileAttachments() {}, storedAttachment() {}, appendFileIndicators() {},
+		appendFileAttachments() {}, storedAttachment() {}, appendFileIndicators() {}, fileActions() {},
 		loadConversations() {}, rememberConversation() {}, updateReadOnlyState() {}, renderConversationList() {}, clearActiveProject() {},
 		renderProjectChip() {}, sidebar: { classList: { contains: () => false } }, toggleSidebar() {},
 		isSessionExpiredError: () => false, scrollToBottom() {},

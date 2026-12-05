@@ -1178,6 +1178,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 			chatMoveFailed: <?php echo wp_json_encode( __( 'Could not move the chat.', 'widrow-ai' ) ); ?>,
 			chatRemoveFromProject: <?php echo wp_json_encode( __( 'Remove from project', 'widrow-ai' ) ); ?>,
 			chatNoProjects: <?php echo wp_json_encode( __( 'No projects yet — create one from the Projects page.', 'widrow-ai' ) ); ?>,
+			fileOptions: <?php echo wp_json_encode( __( 'File options', 'widrow-ai' ) ); ?>,
+			<?php /* translators: %s: the file's name, e.g. report.pdf. */ ?>
+			fileOptionsNamed: <?php echo wp_json_encode( __( 'Options for %s', 'widrow-ai' ) ); ?>,
+			fileSaveToDocuments: <?php echo wp_json_encode( __( 'Save to Documents', 'widrow-ai' ) ); ?>,
+			fileSaveToProject: <?php echo wp_json_encode( __( 'Save to a Project', 'widrow-ai' ) ); ?>,
+			<?php /* translators: %s: the saved document's name, e.g. report.pdf. */ ?>
+			fileSavedToDocuments: <?php echo wp_json_encode( __( 'Saved to Documents as %s.', 'widrow-ai' ) ); ?>,
+			<?php /* translators: %p: the project's name; %s: the saved document's name, e.g. report.pdf. */ ?>
+			fileSavedToProject: <?php echo wp_json_encode( __( 'Saved to %p as %s.', 'widrow-ai' ) ); ?>,
+			fileSaveFailed: <?php echo wp_json_encode( __( 'Could not save the file.', 'widrow-ai' ) ); ?>,
+			fileConfirmDelete: <?php echo wp_json_encode( __( 'Delete this file? It is removed now, and Staff AI can no longer open it. Copies saved to Documents or a project stay.', 'widrow-ai' ) ); ?>,
+			fileDeleteFailed: <?php echo wp_json_encode( __( 'Could not delete the file.', 'widrow-ai' ) ); ?>,
+			fileDeleted: <?php echo wp_json_encode( __( 'File deleted', 'widrow-ai' ) ); ?>,
+			fileWaitForReply: <?php echo wp_json_encode( __( 'Try again once the reply has started.', 'widrow-ai' ) ); ?>,
 			uploadTimeout: <?php echo wp_json_encode( __( 'Upload timed out. Please try again.', 'widrow-ai' ) ); ?>,
 			<?php /* translators: %s: a file's name, or a person's name and email address. */ ?>
 			removeNamed: <?php echo wp_json_encode( __( 'Remove %s', 'widrow-ai' ) ); ?>,

@@ -791,13 +791,13 @@ function t(key, fallback) {
 	// The console's shared menu (createConsoleMenu): menu roles, arrow keys, Escape and
 	// focus back on ⋮. Anchored in viewport space: the list scrolls, so an in-row
 	// absolute menu would be clipped or add scroll height at the bottom.
+	function placeUnderAnchor(menu, anchor) {
+		const rect = anchor.getBoundingClientRect();
+		menu.style.top = Math.round(rect.bottom + 4) + 'px';
+		menu.style.right = Math.max(8, Math.round(window.innerWidth - rect.right)) + 'px';
+	}
 	const chatMenu = createConsoleMenu({
-		label: t('chatOptions', 'Chat options'), host: document.body, menuClass: 'chat-menu',
-		place: function (menu, anchor) {
-			const rect = anchor.getBoundingClientRect();
-			menu.style.top = Math.round(rect.bottom + 4) + 'px';
-			menu.style.right = Math.max(8, Math.round(window.innerWidth - rect.right)) + 'px';
-		}
+		label: t('chatOptions', 'Chat options'), host: document.body, menuClass: 'chat-menu', place: placeUnderAnchor
 	});
 
 	function closeChatMenu() {
@@ -826,7 +826,7 @@ function t(key, fallback) {
 				showError((err && err.message) || t('chatRenameFailed', 'Could not rename the chat.'));
 			}
 		}), chatMenuItem(t('chatAddToProject', 'Add to project…'), false, function() {
-			renderChatProjectPicker(chatMenu.current(), conv);
+			renderChatProjectPicker(conv);
 		}, true), chatMenuItem(t('chatDelete', 'Delete'), true, async function() {
 			closeChatMenu();
 			if (!window.confirm(t('chatConfirmDelete', 'Delete this chat? It disappears from your list now and is permanently forgotten a month later.'))) return;
@@ -845,26 +845,7 @@ function t(key, fallback) {
 		})], anchor);
 	}
 
-	async function renderChatProjectPicker(menu, conv) {
-		// The item that had focus is about to go: the menu holds it meanwhile, so it stays open.
-		menu.tabIndex = -1;
-		menu.focus();
-		menu.textContent = '';
-		const head = document.createElement('div');
-		head.className = 'chat-menu-head';
-		head.textContent = t('chatPickProject', 'Move to project');
-		menu.appendChild(head);
-		let projects = [];
-		try {
-			const data = await apiRequest('/projects');
-			projects = Array.isArray(data.projects) ? data.projects : [];
-		} catch (err) {
-			closeChatMenu();
-			showError((err && err.message) || t('projectsLoadFailed', 'Could not load your projects.'));
-			return;
-		}
-		if (chatMenu.current() !== menu) return; // closed while loading
-
+	function renderChatProjectPicker(conv) {
 		async function setChatProject(projectId, name) {
 			closeChatMenu();
 			try {
@@ -878,23 +859,48 @@ function t(key, fallback) {
 				showError((err && err.message) || t('chatMoveFailed', 'Could not move the chat.'));
 			}
 		}
+		renderProjectPicker(chatMenu, t('chatPickProject', 'Move to project'), conv.projectId, function(p) {
+			setChatProject(p.project_id, p.name);
+		}, conv.projectId ? function() { setChatProject(null, null); } : null);
+	}
+
+	// The project list in place of an open menu's items: the chat row's "Move to
+	// project", and an attached file's "Save to a Project". `onRemove` adds the last item.
+	async function renderProjectPicker(owner, title, currentId, onPick, onRemove) {
+		const menu = owner.current();
+		// The item that had focus is about to go: the menu holds it meanwhile, so it stays open.
+		menu.tabIndex = -1;
+		menu.focus();
+		menu.textContent = '';
+		const head = document.createElement('div');
+		head.className = 'chat-menu-head';
+		head.textContent = title;
+		menu.appendChild(head);
+		let projects = [];
+		try {
+			const data = await apiRequest('/projects');
+			projects = Array.isArray(data.projects) ? data.projects : [];
+		} catch (err) {
+			owner.close(false);
+			showError((err && err.message) || t('projectsLoadFailed', 'Could not load your projects.'));
+			return;
+		}
+		if (owner.current() !== menu) return; // closed while loading
 
 		const items = [];
 		projects.forEach(function(p) {
 			if (p.status === 'archived') return; // archived projects hide from pickers
-			const isCurrent = conv.projectId === p.project_id;
+			const isCurrent = currentId === p.project_id;
 			items.push(chatMenuItem((isCurrent ? '✓ ' : '') + p.name, false, function() {
-				if (isCurrent) { closeChatMenu(); return; }
-				setChatProject(p.project_id, p.name);
+				if (isCurrent) { owner.close(false); return; }
+				onPick(p);
 			}));
 		});
 		const shown = items.length;
-		if (conv.projectId) {
-			items.push(chatMenuItem(t('chatRemoveFromProject', 'Remove from project'), false, function() {
-				setChatProject(null, null);
-			}));
+		if (onRemove) {
+			items.push(chatMenuItem(t('chatRemoveFromProject', 'Remove from project'), false, onRemove));
 		}
-		chatMenu.fill(menu, items, true);
+		owner.fill(menu, items, true);
 		if (menu.querySelector('.console-menu-item')) menu.querySelector('.console-menu-item').focus();
 		if (!shown) {
 			const none = document.createElement('div');
@@ -902,6 +908,73 @@ function t(key, fallback) {
 			none.textContent = t('chatNoProjects', 'No projects yet — create one from the Projects page.');
 			menu.appendChild(none);
 		}
+	}
+
+	// ——— An attached file's ⋮ menu (Save to Documents | Save to a Project | Delete) ———
+	// The chat row's menu, picker and confirm, on a file the person sent in this chat.
+	const fileMenu = createConsoleMenu({
+		label: t('fileOptions', 'File options'), host: document.body, menuClass: 'chat-menu', place: placeUnderAnchor
+	});
+	messagesContainer.addEventListener('scroll', function() { fileMenu.close(false); });
+	window.addEventListener('resize', function() { fileMenu.close(false); });
+
+	function fileActions(node, att) {
+		const btn = document.createElement('button');
+		btn.type = 'button';
+		btn.className = 'conversation-menu-btn attachment-menu-btn';
+		btn.setAttribute('aria-label', t('fileOptionsNamed', 'Options for %s').replace('%s', function() { return att.name; }));
+		btn.setAttribute('aria-haspopup', 'menu');
+		btn.setAttribute('aria-expanded', 'false');
+		btn.textContent = '⋮';
+		btn.addEventListener('click', function(e) {
+			e.stopPropagation();
+			// A new chat's first turn: no conversation to name until the reply starts.
+			if (!currentConversationId) {
+				showInfo(t('fileWaitForReply', 'Try again once the reply has started.'));
+				return;
+			}
+			openFileMenu(node, att, btn);
+		});
+		node.appendChild(btn);
+	}
+
+	async function saveFile(node, att, project) {
+		fileMenu.close(false);
+		const body = { thread_id: currentConversationId };
+		if (project) body.project_id = project.project_id;
+		try {
+			const res = await apiRequest('/uploads/' + encodeURIComponent(att.fileId) + '/save', {
+				method: 'POST', body: JSON.stringify(body)
+			});
+			const name = (res && res.file_name) || att.name;
+			showInfo(project
+				? t('fileSavedToProject', 'Saved to %p as %s.').replace('%p', function() { return project.name; }).replace('%s', function() { return name; })
+				: t('fileSavedToDocuments', 'Saved to Documents as %s.').replace('%s', function() { return name; }));
+		} catch (err) {
+			if (err && err.status === 404) markFileGone(att.fileId, node);   // already gone
+			showError((err && err.message) || t('fileSaveFailed', 'Could not save the file.'));
+		}
+	}
+
+	function openFileMenu(node, att, anchor) {
+		fileMenu.toggle(att.fileId, [chatMenuItem(t('fileSaveToDocuments', 'Save to Documents'), false, function() {
+			saveFile(node, att, null);
+		}), chatMenuItem(t('fileSaveToProject', 'Save to a Project'), false, function() {
+			renderProjectPicker(fileMenu, t('fileSaveToProject', 'Save to a Project'), null, function(p) { saveFile(node, att, p); }, null);
+		}, true), chatMenuItem(t('chatDelete', 'Delete'), true, async function() {
+			if (!window.confirm(t('fileConfirmDelete', 'Delete this file? It is removed now, and Staff AI can no longer open it. Copies saved to Documents or a project stay.'))) return;
+			try {
+				await apiRequest('/uploads/' + encodeURIComponent(att.fileId) + '?thread_id=' + encodeURIComponent(currentConversationId), { method: 'DELETE' });
+			} catch (err) {
+				if (!(err && err.status === 404)) {   // a 404 is a file already gone: the same words are true
+					showError((err && err.message) || t('fileDeleteFailed', 'Could not delete the file.'));
+					return;
+				}
+			}
+			const gone = markFileGone(att.fileId, node);
+			gone.tabIndex = -1;   // the button that had focus is gone with the file
+			gone.focus();
+		})], anchor);
 	}
 
 	// Format time for display
@@ -1823,11 +1896,13 @@ function t(key, fallback) {
 				if (msg.stopped) appendStoppedNote(content);
 
 				// File indicators for uploaded files; a stored turn's come back from the
-				// server on reload (8.0.0) and render through the console's proxy.
+				// server on reload (8.0.0) and render through the console's proxy. The
+				// person's own files carry their options; a shared chat's do not.
+				var fileOptions = msg.role === 'user' && !isReadOnly ? fileActions : null;
 				if (msg.fileAttachments && msg.fileAttachments.length > 0) {
-					appendFileAttachments(content, msg.fileAttachments);
+					appendFileAttachments(content, msg.fileAttachments, fileOptions);
 				} else if (msg.attachments && msg.attachments.length > 0) {
-					appendFileAttachments(content, msg.attachments.map(storedAttachment));
+					appendFileAttachments(content, msg.attachments.map(storedAttachment), fileOptions);
 				} else if (msg.fileNames && msg.fileNames.length > 0) {
 					appendFileIndicators(content, msg.fileNames);
 				}
@@ -1922,7 +1997,7 @@ function t(key, fallback) {
 	// saved as application/octet-stream and never rendered here.
 	async function hostBlob(url) {
 		const res = await window.StaffAIConfig.host.fetch(url, {});
-		if (!res.ok) throw new Error('fetch failed');
+		if (!res.ok) { const err = new Error('fetch failed'); err.status = res.status; throw err; }
 		return { res: res, blob: await res.blob() };
 	}
 
@@ -1954,14 +2029,17 @@ function t(key, fallback) {
 	}
 
 	// A picture the host serves: shown from a blob, and only a safe raster type.
-	async function hostImage(img, url) {
+	// `onGone`: the host answered 404, the file is deleted (or swept with its chat).
+	async function hostImage(img, url, onGone) {
 		try {
 			const got = await hostBlob(url);
 			if (SAFE_OPEN_TYPES.indexOf(got.blob.type) === -1) return;
 			const objectUrl = URL.createObjectURL(got.blob);
 			img.addEventListener('load', function () { URL.revokeObjectURL(objectUrl); }, { once: true });
 			img.src = objectUrl;
-		} catch (e) { /* the picture stays empty */ }
+		} catch (e) {
+			if (e.status === 404 && onGone) onGone();   // else the picture stays empty
+		}
 	}
 
 	// A link to a file the host serves is fetched, never followed. Capture runs first,
@@ -2887,6 +2965,7 @@ function t(key, fallback) {
 		return {
 			name: att.filename || '',
 			type: att.mime_type || '',
+			fileId: att.file_id || null,
 			thumbnailUrl: picture ? attachmentUrl(att.file_id, att.has_thumbnail ? 'thumbnail' : '') : null,
 			openUrl: picture ? attachmentUrl(att.file_id, '') : null,
 		};
@@ -2899,8 +2978,29 @@ function t(key, fallback) {
 		window.open(url, '_blank');
 	}
 
-	function appendFileAttachments(container, attachments) {
+	// A file deleted from its options menu, or one that answered 404 on load, reads
+	// "File deleted" in its place, also when the chat is drawn again.
+	var goneFiles = Object.create(null);
+	function markFileGone(fileId, node) {
+		goneFiles[fileId] = true;
+		var gone = fileGoneNode();
+		node.replaceWith(gone);
+		return gone;
+	}
+	function fileGoneNode() {
+		var gone = document.createElement('div');
+		gone.className = 'message-file-indicator message-file-deleted';
+		gone.textContent = t('fileDeleted', 'File deleted');
+		return gone;
+	}
+
+	// `actions(node, att)`: the person's own files get their options button (fileActions).
+	function appendFileAttachments(container, attachments, actions) {
 		attachments.forEach(function(att) {
+			if (att.fileId && goneFiles[att.fileId]) {
+				container.appendChild(fileGoneNode());
+				return;
+			}
 			var isImage = att.type && att.type.startsWith('image/') && att.thumbnailUrl
 				&& (att.thumbnailUrl.startsWith('data:image/') || !!att.openUrl);
 
@@ -2910,7 +3010,7 @@ function t(key, fallback) {
 				wrapper.className = 'message-image-preview';
 				var img = document.createElement('img');
 				if (window.StaffAIConfig && window.StaffAIConfig.host && !att.thumbnailUrl.startsWith('data:')) {
-					hostImage(img, att.thumbnailUrl);
+					hostImage(img, att.thumbnailUrl, att.fileId ? function() { markFileGone(att.fileId, wrapper); } : null);
 				} else {
 					img.src = att.thumbnailUrl;
 				}
@@ -2947,6 +3047,7 @@ function t(key, fallback) {
 					});
 				}
 				wrapper.appendChild(canOpen ? opener : img);
+				if (actions && att.fileId) actions(wrapper, att);
 				container.appendChild(wrapper);
 			} else {
 				// Non-image file: show file indicator chip. The name is the user's own
@@ -2957,6 +3058,7 @@ function t(key, fallback) {
 					+ '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>'
 					+ '<polyline points="14 2 14 8 20 8"/></svg> ';
 				indicator.appendChild(document.createTextNode(att.name));
+				if (actions && att.fileId) actions(indicator, att);
 				container.appendChild(indicator);
 			}
 		});
@@ -3327,7 +3429,7 @@ function t(key, fallback) {
 			fileIds = uploadResult.fileIds;
 			fileAttachments = stagedFiles
 				.filter(function(f) { return f.status === 'uploaded'; })
-				.map(function(f) { return { name: f.file.name, type: f.file.type || '', thumbnailUrl: f.thumbnailUrl || null }; });
+				.map(function(f) { return { name: f.file.name, type: f.file.type || '', fileId: f.fileId, thumbnailUrl: f.thumbnailUrl || null }; });
 			// The upload wait can be long; a tap to end (or a typed send) in it wins.
 			if (!conversationOn) return;
 			if (isLoading || isReadOnly) { endConversation(); return; }
@@ -3800,6 +3902,7 @@ function t(key, fallback) {
 						// rail has never trusted: this is what DEF stores, so the line and
 						// the reopened turn describe a file the same way.
 						type: getMimeFromExtension(f.file.name),
+						fileId: f.fileId,
 						thumbnailUrl: f.thumbnailUrl || null,
 					};
 				});

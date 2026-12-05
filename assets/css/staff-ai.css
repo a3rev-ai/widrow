@@ -3007,6 +3007,8 @@ html {
 }
 
 .message-image-preview {
+	position: relative; /* holds the file's ⋮ */
+	max-width: 384px;
 	margin-top: 8px;
 }
 
@@ -3032,6 +3034,20 @@ html {
 
 .message-image-thumb:hover {
 	opacity: 0.85;
+}
+
+/* An attached file's ⋮ (the chat row's button): beside a chip's name, and over a
+   picture's top-right corner on a backing that reads on any image. */
+.message-image-preview .attachment-menu-btn {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	background: var(--bg-modal);
+	box-shadow: var(--dropdown-shadow);
+}
+
+.message-file-indicator .attachment-menu-btn {
+	color: inherit;
 }
 
 /* ─── V2 speaker divider (Spec V1.4 §6) ─────────────────────────
