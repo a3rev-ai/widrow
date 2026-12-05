@@ -1191,6 +1191,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			fileConfirmDelete: <?php echo wp_json_encode( __( 'Delete this file? It is removed now, and Staff AI can no longer open it. Copies saved to Documents or a project stay.', 'widrow-ai' ) ); ?>,
 			fileDeleteFailed: <?php echo wp_json_encode( __( 'Could not delete the file.', 'widrow-ai' ) ); ?>,
 			fileDeleted: <?php echo wp_json_encode( __( 'File deleted', 'widrow-ai' ) ); ?>,
+			fileWaitForReply: <?php echo wp_json_encode( __( 'Try again once the reply has started.', 'widrow-ai' ) ); ?>,
 			uploadTimeout: <?php echo wp_json_encode( __( 'Upload timed out. Please try again.', 'widrow-ai' ) ); ?>,
 			<?php /* translators: %s: a file's name, or a person's name and email address. */ ?>
 			removeNamed: <?php echo wp_json_encode( __( 'Remove %s', 'widrow-ai' ) ); ?>,

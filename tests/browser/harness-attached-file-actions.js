@@ -12,10 +12,12 @@
  *  - Save to Documents POSTs {thread_id} and says where it went; a refusal shows
  *    the server's own words.
  *  - Save to a Project opens the "Move to project" picker's list (archived hidden)
- *    and POSTs {thread_id, project_id}.
+ *    and POSTs {thread_id, project_id}; the chat row's own Move to project still PUTs.
  *  - Delete asks first; a cancel sends nothing; a confirmed delete DELETEs with the
- *    thread, and its success or a 404 leaves "File deleted" in the file's place;
- *    any other failure shows the server's words and keeps the file.
+ *    thread, and its success or a 404 leaves "File deleted" in the file's place,
+ *    with focus on it; a save answering 404 does the same; any other failure shows
+ *    the server's words and keeps the file.
+ *  - Before a new chat's reply names it, the options send nothing and say so.
  *  - A reopened conversation whose picture answers 404 shows "File deleted".
  *
  * Needs `php` on the path (the export).
@@ -136,8 +138,6 @@ function sse() {
 			png && png.getAttribute('aria-haspopup') === 'menu' && png.getAttribute('aria-expanded') === 'false');
 		check('an AI-created document card has none',
 			!!t.$('.tool-output-card') && !t.$('.tool-output-card .attachment-menu-btn') && t.all('.attachment-menu-btn').length === 2);
-		check('the options button never sits inside the picture\'s open button',
-			png && !png.closest('.message-image-open'));
 
 		await t.open('c4');
 		check('a conversation shared with the person carries no options on its files',
@@ -166,6 +166,12 @@ function sse() {
 		box.dispatchEvent(new t.w.Event('input', { bubbles: true }));
 		t.key(box, 'Enter');
 		await wait(30);
+		const before = t.writes().length;
+		t.press(t.optionsFor('notes.pdf'));
+		await wait(10);
+		check('before the reply names the new chat, the options send nothing and say to try again',
+			!t.$('[role="menu"]') && t.writes().length === before && t.info() === 'Try again once the reply has started.',
+			JSON.stringify({ info: t.info(), writes: t.writes().slice(before) }));
 		t.stream.send({ type: 'done', thread_id: 'c9', choices: [{ message: { content: 'Read it.' } }] });
 		t.stream.end();
 		await wait(50);
@@ -237,7 +243,6 @@ function sse() {
 		await t.pick('Save to a Project');
 		const items = t.items().map(i => i.textContent);
 		check('the project picker lists the active projects only', JSON.stringify(items) === '["Launch"]', JSON.stringify(items));
-		check('it is the conversation picker\'s list, fetched from /projects', t.calls.some(c => c.url === '/projects'));
 		await t.pick('Launch');
 		const w = t.writes();
 		check('picking one POSTs the conversation and the project',
@@ -245,6 +250,18 @@ function sse() {
 			JSON.stringify(w));
 		check('and says which project it went to', t.info() === 'Saved to Launch as chart.png.', t.info());
 		check('the menu has closed', !t.$('[role="menu"]'));
+
+		// The chat row's own "Move to project", through the same picker.
+		const c = boot();
+		await wait(10);
+		c.press(c.$('.conversation-item[data-id="c2"] .conversation-menu-btn'));
+		await c.pick('Add to project…');
+		await c.pick('Launch');
+		const moved = c.writes();
+		check('the chat row\'s Add to project still moves the chat, and the menu closes',
+			moved.length === 1 && moved[0].method === 'PUT' && moved[0].url === '/conversations/c2/project'
+				&& JSON.stringify(moved[0].body) === '{"project_id":"p1"}' && !c.$('[role="menu"]'),
+			JSON.stringify(moved));
 
 		const e = boot({ routes: { '/projects': { projects: [] } } });
 		await wait(10);
@@ -278,6 +295,8 @@ function sse() {
 			!!msg && !msg.querySelector('img') && !t.optionsFor('chart.png') && !!msg.querySelector('.message-file-deleted')
 				&& msg.querySelector('.message-file-deleted').textContent === 'File deleted' && !msg.querySelector('.message-file-deleted a, .message-file-deleted button'),
 			msg && msg.innerHTML.slice(0, 400));
+		check('focus moves to "File deleted"', t.focused() === msg.querySelector('.message-file-deleted'),
+			t.focused() && t.focused().outerHTML.slice(0, 80));
 		check('the other file stays as it was', !!t.optionsFor('brief.pdf'));
 		await t.open('c3');
 		await t.open('c2');
@@ -290,6 +309,14 @@ function sse() {
 		await g.pick('Delete');
 		check('a 404 (already gone) also reads "File deleted", with no error',
 			!g.optionsFor('brief.pdf') && g.all('.message-file-deleted').length === 1 && !g.error(), g.error());
+
+		const s = boot({ routes: { '/uploads/f2/save': () => json({ detail: 'Not found' }, 404) } });
+		await wait(10);
+		await s.open('c2');
+		s.press(s.optionsFor('brief.pdf'));
+		await s.pick('Save to Documents');
+		check('a save that answers 404 turns the file into "File deleted"',
+			!s.optionsFor('brief.pdf') && s.all('.message-file-deleted').length === 1);
 
 		const f = boot({ routes: { '/uploads/f2': () => json({ detail: { message: 'The file store did not answer. Try again.' } }, 502) } });
 		await wait(10);

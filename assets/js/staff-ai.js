@@ -928,12 +928,17 @@ function t(key, fallback) {
 		btn.textContent = '⋮';
 		btn.addEventListener('click', function(e) {
 			e.stopPropagation();
+			// A new chat's first turn: no conversation to name until the reply starts.
+			if (!currentConversationId) {
+				showInfo(t('fileWaitForReply', 'Try again once the reply has started.'));
+				return;
+			}
 			openFileMenu(node, att, btn);
 		});
 		node.appendChild(btn);
 	}
 
-	async function saveFile(att, project) {
+	async function saveFile(node, att, project) {
 		fileMenu.close(false);
 		const body = { thread_id: currentConversationId };
 		if (project) body.project_id = project.project_id;
@@ -946,26 +951,29 @@ function t(key, fallback) {
 				? t('fileSavedToProject', 'Saved to %p as %s.').replace('%p', function() { return project.name; }).replace('%s', function() { return name; })
 				: t('fileSavedToDocuments', 'Saved to Documents as %s.').replace('%s', function() { return name; }));
 		} catch (err) {
+			if (err && err.status === 404) markFileGone(att.fileId, node);   // already gone
 			showError((err && err.message) || t('fileSaveFailed', 'Could not save the file.'));
 		}
 	}
 
 	function openFileMenu(node, att, anchor) {
 		fileMenu.toggle(att.fileId, [chatMenuItem(t('fileSaveToDocuments', 'Save to Documents'), false, function() {
-			saveFile(att, null);
+			saveFile(node, att, null);
 		}), chatMenuItem(t('fileSaveToProject', 'Save to a Project'), false, function() {
-			renderProjectPicker(fileMenu, t('fileSaveToProject', 'Save to a Project'), null, function(p) { saveFile(att, p); }, null);
+			renderProjectPicker(fileMenu, t('fileSaveToProject', 'Save to a Project'), null, function(p) { saveFile(node, att, p); }, null);
 		}, true), chatMenuItem(t('chatDelete', 'Delete'), true, async function() {
 			if (!window.confirm(t('fileConfirmDelete', 'Delete this file? It is removed now, and Staff AI can no longer open it. Copies saved to Documents or a project stay.'))) return;
 			try {
 				await apiRequest('/uploads/' + encodeURIComponent(att.fileId) + '?thread_id=' + encodeURIComponent(currentConversationId), { method: 'DELETE' });
 			} catch (err) {
-				if (err.status !== 404) {   // a 404 is a file already gone: the same words are true
+				if (!(err && err.status === 404)) {   // a 404 is a file already gone: the same words are true
 					showError((err && err.message) || t('fileDeleteFailed', 'Could not delete the file.'));
 					return;
 				}
 			}
-			markFileGone(att.fileId, node);
+			const gone = markFileGone(att.fileId, node);
+			gone.tabIndex = -1;   // the button that had focus is gone with the file
+			gone.focus();
 		})], anchor);
 	}
 
@@ -2975,7 +2983,9 @@ function t(key, fallback) {
 	var goneFiles = Object.create(null);
 	function markFileGone(fileId, node) {
 		goneFiles[fileId] = true;
-		node.replaceWith(fileGoneNode());
+		var gone = fileGoneNode();
+		node.replaceWith(gone);
+		return gone;
 	}
 	function fileGoneNode() {
 		var gone = document.createElement('div');
