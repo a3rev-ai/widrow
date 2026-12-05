@@ -329,6 +329,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<select class="form-input documents-project-filter" id="documentsProjectFilter" aria-label="<?php echo esc_attr__( 'Filter by project', 'widrow-ai' ); ?>">
 						<option value=""><?php echo esc_html__( 'All documents', 'widrow-ai' ); ?></option>
 					</select>
+					<select class="form-input documents-project-filter" id="documentsTypeFilter" aria-label="<?php echo esc_attr__( 'Filter by type', 'widrow-ai' ); ?>">
+						<option value=""><?php echo esc_html__( 'All types', 'widrow-ai' ); ?></option>
+					</select>
 				</div>
 				<div class="console-status" id="documentsStatus"></div>
 				<div class="documents-grid" id="documentsGrid"></div>
@@ -1259,6 +1262,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 			documentViewerTitle: <?php echo wp_json_encode( __( 'Document', 'widrow-ai' ) ); ?>,
 			documentViewerLoading: <?php echo wp_json_encode( __( 'Loading…', 'widrow-ai' ) ); ?>,
 			documentsAllProjects: <?php echo wp_json_encode( __( 'All documents', 'widrow-ai' ) ); ?>,
+			<?php /* translators: the choices of My documents' type filter, each a kind of file. */ ?>
+			documentsAllTypes: <?php echo wp_json_encode( __( 'All types', 'widrow-ai' ) ); ?>,
+			documentsTypeImages: <?php echo wp_json_encode( __( 'Images', 'widrow-ai' ) ); ?>,
+			documentsTypeDocuments: <?php echo wp_json_encode( __( 'Documents', 'widrow-ai' ) ); ?>,
+			documentsTypeSpreadsheets: <?php echo wp_json_encode( __( 'Spreadsheets', 'widrow-ai' ) ); ?>,
+			documentsTypePdfs: <?php echo wp_json_encode( __( 'PDFs', 'widrow-ai' ) ); ?>,
+			documentsTypeSlides: <?php echo wp_json_encode( __( 'Slides', 'widrow-ai' ) ); ?>,
+			documentsTypeArtifacts: <?php echo wp_json_encode( __( 'Artifacts', 'widrow-ai' ) ); ?>,
 			projectsArchived: <?php echo wp_json_encode( __( 'Archived', 'widrow-ai' ) ); ?>,
 			documentsOtherOnly: <?php echo wp_json_encode( __( 'Other documents only — the runsheet, session notes and instructions are on the project card.', 'widrow-ai' ) ); ?>,
 			documentsView: <?php echo wp_json_encode( __( 'View', 'widrow-ai' ) ); ?>,

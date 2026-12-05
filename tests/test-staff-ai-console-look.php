@@ -131,6 +131,11 @@ $pairs = array(
 	array( 'border-hover', 'bg-main', $ui, 'outlined button edges on a panel' ),
 	array( 'accent-indigo', 'border-light', $ui, 'the usage bar against its track' ),
 );
+// My documents' file-type icons: the label on each fill, and each fill against a card.
+foreach ( array( 'word', 'sheet', 'pdf', 'slides', 'artifact', 'other' ) as $kind ) {
+	$pairs[] = array( 'doc-icon-label', "doc-icon-$kind", $text, "the label on a $kind file icon" );
+	$pairs[] = array( "doc-icon-$kind", 'bg-main', $ui, "a $kind file icon on a card" );
+}
 foreach ( array( 'light', 'dark' ) as $theme ) {
 	foreach ( $pairs as $p ) {
 		$fg = resolve( $p[0], $theme );

@@ -6444,9 +6444,21 @@ function t(key, fallback) {
 		const listEl = document.getElementById('documentsGrid');
 		const searchEl = document.getElementById('documentsSearch');
 		const projectFilterEl = document.getElementById('documentsProjectFilter');
+		const typeFilterEl = document.getElementById('documentsTypeFilter');
 		const emptyEl = document.getElementById('documentsEmptyState');
 		const askBtn = document.getElementById('documentsAskAssistant');
 		let projectFilter = '';
+		// The type filter narrows the list in the browser and is not remembered.
+		let typeFilter = '';
+		// Its choices, in the order the dropdown lists them, and the types each one holds.
+		const TYPE_GROUPS = [
+			{ value: 'images', label: t('documentsTypeImages', 'Images'), types: IMAGE_EXTENSIONS },
+			{ value: 'documents', label: t('documentsTypeDocuments', 'Documents'), types: ['docx', 'doc', 'txt', 'md', 'markdown'] },
+			{ value: 'spreadsheets', label: t('documentsTypeSpreadsheets', 'Spreadsheets'), types: ['xlsx', 'xls', 'csv'] },
+			{ value: 'pdfs', label: t('documentsTypePdfs', 'PDFs'), types: ['pdf'] },
+			{ value: 'slides', label: t('documentsTypeSlides', 'Slides'), types: ['pptx', 'ppt'] },
+			{ value: 'artifacts', label: t('documentsTypeArtifacts', 'Artifacts'), types: [ARTIFACT_TYPE] }
+		];
 		// Set ONLY by the Projects panel's "Other documents" tile, cleared by
 		// every other entry point: the tile counts the project's documents minus
 		// its three governing slots, and must open exactly that list.
@@ -6495,6 +6507,76 @@ function t(key, fallback) {
 
 		function searchTerm() {
 			return searchEl ? searchEl.value.trim() : '';
+		}
+
+		if (typeFilterEl) {
+			typeFilterEl.innerHTML = '';
+			const allTypes = document.createElement('option');
+			allTypes.value = '';
+			allTypes.textContent = t('documentsAllTypes', 'All types');
+			typeFilterEl.appendChild(allTypes);
+			TYPE_GROUPS.forEach(function (g) {
+				const opt = document.createElement('option');
+				opt.value = g.value;
+				opt.textContent = g.label;
+				typeFilterEl.appendChild(opt);
+			});
+		}
+
+		// A file-type icon drawn here, never another company's logo: a page with a
+		// folded corner, the format written on it, coloured by its kind of file.
+		const ICON_KINDS = { docx: 'word', doc: 'word', xlsx: 'sheet', xls: 'sheet', csv: 'sheet',
+			pdf: 'pdf', pptx: 'slides', ppt: 'slides', txt: 'text', md: 'text', markdown: 'text' };
+		function typeIcon(fileType) {
+			const type = String(fileType || '').toLowerCase();
+			const artifact = type === ARTIFACT_TYPE;
+			const ns = 'http://www.w3.org/2000/svg';
+			const svg = document.createElementNS(ns, 'svg');
+			svg.setAttribute('viewBox', '0 0 32 40');
+			svg.setAttribute('aria-hidden', 'true');
+			svg.setAttribute('class', 'document-type-icon document-type-icon-' + (artifact ? 'artifact' : (ICON_KINDS[type] || 'other')));
+			const page = document.createElementNS(ns, 'path');
+			page.setAttribute('class', 'document-type-icon-page');
+			page.setAttribute('d', 'M3 0h18l11 11v26a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z');
+			const fold = document.createElementNS(ns, 'path');
+			fold.setAttribute('class', 'document-type-icon-fold');
+			fold.setAttribute('d', 'M21 0v8a3 3 0 0 0 3 3h8z');
+			const text = document.createElementNS(ns, 'text');
+			text.setAttribute('class', 'document-type-icon-label');
+			text.setAttribute('x', '16');
+			text.setAttribute('y', '31');
+			text.setAttribute('text-anchor', 'middle');
+			text.textContent = artifact ? '</>' : type.toUpperCase();
+			// A long extension is squeezed to the page's width rather than run off it.
+			if (text.textContent.length > 4) {
+				text.setAttribute('textLength', '28');
+				text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+			}
+			svg.appendChild(page);
+			svg.appendChild(fold);
+			svg.appendChild(text);
+			return svg;
+		}
+
+		// The card's visual. A picture shows itself over its icon, fetched the way a
+		// chat shows one (hostImage with a host, else the address itself); one that
+		// does not load leaves the icon showing.
+		function cardVisual(doc) {
+			const box = document.createElement('span');
+			box.className = 'document-visual';
+			box.appendChild(typeIcon(doc.file_type));
+			const href = safeHttpHref(doc.download_url);
+			if (href && IMAGE_EXTENSIONS.indexOf(String(doc.file_type || '').toLowerCase()) !== -1) {
+				const img = document.createElement('img');
+				img.className = 'document-thumb';
+				img.alt = '';
+				img.setAttribute('loading', 'lazy');
+				img.addEventListener('error', function () { img.remove(); });
+				if (window.StaffAIConfig && window.StaffAIConfig.host) hostImage(img, href);
+				else img.src = href;
+				box.appendChild(img);
+			}
+			return box;
 		}
 
 		// Documents on the shared page shell (D-C3): swapping the containers,
@@ -6579,15 +6661,21 @@ function t(key, fallback) {
 							|| ((doc.project_name || '').toLowerCase().indexOf(q) !== -1);
 					});
 				}
+				const group = TYPE_GROUPS.find(function (g) { return g.value === typeFilter; });
+				if (group) {
+					docs = docs.filter(function (doc) {
+						return group.types.indexOf((doc.file_type || '').toLowerCase()) !== -1;
+					});
+				}
 				if (docs.length === 0) {
-					setStatus(term
+					setStatus(term || group
 						? t('documentsNoMatches', 'No documents match your search.')
 						: t('documentsEmpty', 'No documents yet.'), 'muted');
 					// Only the genuinely empty library offers the button. Neither a
 					// search that matched nothing nor a project with no documents
 					// yet is one — and for a filtered view the button would be
 					// actively wrong, since its prompt carries no project binding.
-					if (emptyEl && !term && !projectFilter) emptyEl.style.display = '';
+					if (emptyEl && !term && !projectFilter && !group) emptyEl.style.display = '';
 					return;
 				}
 				setStatus(projectExcludeSlots
@@ -6617,6 +6705,7 @@ function t(key, fallback) {
 			const head = document.createElement('div');
 			head.className = 'console-card-head';
 			row.appendChild(head);
+			head.appendChild(cardVisual(doc));
 
 			const info = document.createElement('div');
 			info.className = 'document-info';
@@ -6880,6 +6969,12 @@ function t(key, fallback) {
 			projectFilterEl.addEventListener('change', function () {
 				projectFilter = projectFilterEl.value;
 				projectExcludeSlots = false;
+				loadList();
+			});
+		}
+		if (typeFilterEl) {
+			typeFilterEl.addEventListener('change', function () {
+				typeFilter = typeFilterEl.value;
 				loadList();
 			});
 		}

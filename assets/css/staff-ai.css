@@ -119,6 +119,16 @@
 	--tool-icon-color: #0E403C;
 	--tool-type-text: #46524F;
 	--typing-dot: #46524F;
+
+	/* My documents' file-type icons: one set for both themes (each fill carries the
+	   white label at 4.5:1 and stands 3:1 off a card in either theme). */
+	--doc-icon-label: #FFFFFF;
+	--doc-icon-word: #3A6FC4;
+	--doc-icon-sheet: #2B8550;
+	--doc-icon-pdf: #D03A2F;
+	--doc-icon-slides: #BC5610;
+	--doc-icon-artifact: #2A7F74;
+	--doc-icon-other: #6E7781;
 }
 
 /* Theme variables — dark: deep teal grounds; brass for the focus ring and Send. */
@@ -3294,6 +3304,44 @@ html {
 	font-size: 12px;
 	color: var(--text-tertiary);
 }
+
+/* A card's visual, left of its title: a picture's thumbnail over its file-type icon. */
+.document-visual {
+	position: relative;
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+}
+.document-visual + .document-info {
+	flex: 1;
+}
+.document-thumb {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 6px;
+}
+.document-type-icon {
+	width: 35px;
+	height: 44px;
+}
+.document-type-icon-page { fill: var(--doc-icon-other); }
+.document-type-icon-fold { fill: var(--doc-icon-label); opacity: 0.4; }
+.document-type-icon-label {
+	fill: var(--doc-icon-label);
+	font-size: 9px;
+	font-weight: 700;
+}
+.document-type-icon-word .document-type-icon-page { fill: var(--doc-icon-word); }
+.document-type-icon-sheet .document-type-icon-page { fill: var(--doc-icon-sheet); }
+.document-type-icon-pdf .document-type-icon-page { fill: var(--doc-icon-pdf); }
+.document-type-icon-slides .document-type-icon-page { fill: var(--doc-icon-slides); }
+.document-type-icon-artifact .document-type-icon-page { fill: var(--doc-icon-artifact); }
 
 /* Weekly limits — the #usagePane page (Usage & Budgets D-U7) */
 .usage-resets {

@@ -127,7 +127,7 @@ function boot(opts) {
 		'window', 'document', 'consolePages', 't', 'apiRequest', 'apiBase', 'projectsCache',
 		'formatTime', 'safeHttpHref', 'openDocumentViewer', 'VIEWABLE_TYPES',
 		'openDocumentsForProject', 'showPage', 'askEntry', 'isPlainClick', 'isIOS', 'shareFile',
-		'ARTIFACT_TYPE', 'artifactShareMark',
+		'ARTIFACT_TYPE', 'artifactShareMark', 'IMAGE_EXTENSIONS',
 		MENU + '\n' + DOCUMENTS
 	)(
 		window, document, api.consolePages, t, apiRequest, '/def/v1', [],
@@ -135,7 +135,7 @@ function boot(opts) {
 		VIEWABLE_TYPES, null, api.showPage,
 		extract.buildAskEntry(window, { composerInput: document.getElementById('composerInput') }),
 		function (e) { return e.button === 0; }, function () { return false; }, function () {},
-		frame.ARTIFACT_TYPE, frame.artifactShareMark
+		frame.ARTIFACT_TYPE, frame.artifactShareMark, IMAGE_EXTENSIONS
 	);
 
 	new window.Function('window', 'document', 'consolePages', 't', 'apiRequest',
