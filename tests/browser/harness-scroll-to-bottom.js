@@ -20,7 +20,9 @@ function check(label, cond, detail) {
 }
 
 function boot(reducedMotion) {
-	const dom = new JSDOM('<!doctype html><div id="messagesContainer"><div id="messagesList"></div></div><button id="scrollBottomBtn" hidden></button>',
+	const dom = new JSDOM('<!doctype html><div id="messagesContainer"><div id="messagesList"></div></div>'
+		+ '<div id="infoBanner"></div><div id="errorBanner"></div>'
+		+ '<div id="composerContainer"><button id="scrollBottomBtn" hidden></button></div>',
 		{ runScripts: 'outside-only' });
 	const w = dom.window;
 	const metrics = { scrollHeight: 2000, clientHeight: 500, scrollTop: 1500 };
@@ -31,11 +33,23 @@ function boot(reducedMotion) {
 	const scrolled = [];
 	box.scrollTo = opts => { scrolled.push(opts); };
 	w.matchMedia = () => ({ matches: !!reducedMotion });
-	let grew = null;
-	w.ResizeObserver = function (fn) { grew = fn; this.observe = () => {}; };
+	// The list's observer comes first; the notices' second. jsdom has no layout, so each
+	// box's place on the page is given here: the composer starts at y=600, and a shown
+	// notice is 44px tall with 16px below it.
+	let grew = null, noticed = null;
+	w.ResizeObserver = function (fn) { if (grew) noticed = fn; else grew = fn; this.observe = () => {}; };
+	const rect = (top, height) => () => ({ top: top, bottom: top + height, height: height });
+	const doc = w.document;
+	doc.getElementById('composerContainer').getBoundingClientRect = rect(600, 120);
+	for (const id of ['infoBanner', 'errorBanner']) {
+		Object.defineProperty(doc.getElementById(id), 'offsetHeight', { get: () => 0, configurable: true });
+	}
 	w.eval('(function () {\n'
 		+ "const messagesContainer = document.getElementById('messagesContainer');\n"
 		+ "const messagesList = document.getElementById('messagesList');\n"
+		+ "const infoBanner = document.getElementById('infoBanner');\n"
+		+ "const errorBanner = document.getElementById('errorBanner');\n"
+		+ "const composerContainer = document.getElementById('composerContainer');\n"
 		+ extract.scrollArrow()
 		+ '\nwindow.__t = { setStreaming: v => { _isStreaming = v; }, setUp: v => { _userScrolledUp = v; }, up: () => _userScrolledUp };\n'
 		+ '})();');
@@ -44,6 +58,13 @@ function boot(reducedMotion) {
 		w, btn, metrics, scrolled,
 		scrollTo(top) { metrics.scrollTop = top; box.dispatchEvent(new w.Event('scroll')); },
 		grow(by) { metrics.scrollHeight += by; grew(); },
+		// Show a notice of `height` px just above the message box, as the stylesheet lays it out.
+		notice(id, height) {
+			const b = doc.getElementById(id);
+			Object.defineProperty(b, 'offsetHeight', { get: () => height, configurable: true });
+			b.getBoundingClientRect = rect(600 - 16 - height, height);
+			noticed();
+		},
 	};
 }
 
@@ -81,6 +102,27 @@ t = boot();
 t.w.__t.setStreaming(true);
 t.scrollTo(600);
 check('scrolling up during a reply still stops the chat following it', t.w.__t.up() === true && t.btn.hidden === false);
+
+// The arrow sits 56px above the message box and is 44px tall (the stylesheet's
+// .scroll-bottom-btn); its margin-top is the lift.
+const ARROW = 44, ARROW_TOP = -56;
+function arrowBox(t) {
+	const top = 600 + ARROW_TOP + (parseFloat(t.btn.style.marginTop) || 0);
+	return { top: top, bottom: top + ARROW };
+}
+t = boot();
+t.scrollTo(600);
+t.notice('infoBanner', 44);
+const notice = t.w.document.getElementById('infoBanner').getBoundingClientRect();
+const arrow = arrowBox(t);
+check('with the update notice showing, the arrow stands above it and does not cover it',
+	arrow.bottom <= notice.top, 'arrow ' + arrow.top + '-' + arrow.bottom + ', notice ' + notice.top + '-' + notice.bottom);
+t.notice('infoBanner', 0);
+check('  and returns to its place when the notice goes', t.btn.style.marginTop === '', t.btn.style.marginTop);
+t.notice('errorBanner', 66);
+const err = t.w.document.getElementById('errorBanner').getBoundingClientRect();
+check('  an error notice, two lines tall, lifts it the same way', arrowBox(t).bottom <= err.top,
+	'arrow bottom ' + arrowBox(t).bottom + ', notice top ' + err.top);
 
 const shell = extract.templateSource();
 check('the shipped page carries the button, hidden, with a label',

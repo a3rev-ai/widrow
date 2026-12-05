@@ -159,7 +159,7 @@ function boot(opts) {
     'window', 'document', 'consolePages', 't', 'apiRequest', 'apiBase', 'projectsCache',
     'formatTime', 'safeHttpHref', 'openDocumentViewer', 'VIEWABLE_TYPES',
     'openDocumentsForProject', 'showPage', 'askEntry', 'isPlainClick',
-    'isIOS', 'shareFile', 'ARTIFACT_TYPE', 'artifactShareMark',
+    'isIOS', 'shareFile', 'ARTIFACT_TYPE', 'artifactShareMark', 'IMAGE_EXTENSIONS',
     MENU + '\n' + DOCUMENTS
   )(
     window, document, api.consolePages, function (key, def) { return def; }, apiRequest, '/def/v1', [],
@@ -173,7 +173,7 @@ function boot(opts) {
     // shape is harness-ios-download.js's subject.
     // A-3's globe/lock is harness-artifact-share.js's subject, not this one's.
     function () { return false; }, function () {}, 'html',
-    function () { return document.createElement('span'); }
+    function () { return document.createElement('span'); }, IMAGE_EXTENSIONS
   );
 
   return {
@@ -261,7 +261,9 @@ const item = (menu, label) => menu
     const face = c => {
       const head = c && Array.from(c.children).find(el => el.classList.contains('console-card-head'));
       const acts = head && Array.from(head.children).find(el => el.classList.contains('console-card-actions'));
-      return head && acts && head.firstElementChild.classList.contains('document-info')
+      // 11.9.0: the type's visual stands left of the name.
+      return head && acts && head.firstElementChild.classList.contains('document-visual')
+        && head.children[1].classList.contains('document-info')
         ? Array.from(acts.children).map(el => el.textContent) : null;
     };
     // The moved actions exist only inside the menus now, never on the card's face.
@@ -270,7 +272,7 @@ const item = (menu, label) => menu
     const mdFace = face(md), pdfFace = face(pdf);
     const viewBtn = within(md, '.document-view-btn');
     clickIf(t, viewBtn);
-    check(++n, 'a document card is a .console-card: its head holds the name and the actions, View (filled) and ⋯ — nothing else on its face',
+    check(++n, 'a document card is a .console-card: its head holds the type\'s visual, the name and the actions, View (filled) and ⋯ — nothing else on its face',
       JSON.stringify(mdFace) === JSON.stringify(['View', '•••']) && JSON.stringify(pdfFace) === JSON.stringify(['•••']) &&
       !loose(md) && !loose(pdf) && t.state.viewer && t.state.viewer.id === 'd1',
       'md=' + JSON.stringify(mdFace) + ' pdf=' + JSON.stringify(pdfFace) + ' viewer=' + JSON.stringify(t.state.viewer));

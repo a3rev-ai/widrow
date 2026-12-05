@@ -93,7 +93,7 @@ function bootDocuments(opts) {
 		'window', 'document', 'consolePages', 't', 'apiRequest', 'apiBase', 'projectsCache',
 		'formatTime', 'safeHttpHref', 'openDocumentViewer', 'VIEWABLE_TYPES',
 		'openDocumentsForProject', 'showPage', 'askEntry', 'isPlainClick',
-		'isIOS', 'shareFile', 'navigator', 'ARTIFACT_TYPE', 'artifactShareMark',
+		'isIOS', 'shareFile', 'navigator', 'ARTIFACT_TYPE', 'artifactShareMark', 'IMAGE_EXTENSIONS',
 		MENU + '\n' + DOCUMENTS
 	)(
 		window, document, api.consolePages, function (key, def) { return def; }, apiRequest, '/def/v1', [],
@@ -104,7 +104,7 @@ function bootDocuments(opts) {
 		function (e) { return e.button === 0; },
 		// A-3's globe/lock is harness-artifact-share.js's subject, not this one's.
 		s.isIOS, s.shareFile, window.navigator, 'html',
-		function () { return document.createElement('span'); }
+		function () { return document.createElement('span'); }, ['png']
 	);
 	return { window, document, api, shared: s.shared };
 }
