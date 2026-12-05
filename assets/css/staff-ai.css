@@ -3326,6 +3326,10 @@ html {
 	object-fit: cover;
 	border-radius: 6px;
 }
+/* A transparent picture shows over the card's ground, not over its icon. */
+.document-thumb[src] {
+	background: var(--bg-main);
+}
 .document-type-icon {
 	width: 35px;
 	height: 44px;
@@ -3993,6 +3997,12 @@ html {
 		flex-direction: column;
 		gap: 10px;
 		padding-bottom: 10px;
+	}
+	/* A document's visual stays left of its title; the full-width actions wrap below.
+	   Named by the visual, not the card head, so the kit's head keeps one rule set. */
+	:has(> .document-visual) {
+		flex-direction: row;
+		flex-wrap: wrap;
 	}
 	.project-card-actions,
 	.console-card-actions {

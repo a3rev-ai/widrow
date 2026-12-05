@@ -1580,6 +1580,19 @@ function t(key, fallback) {
 		});
 	});
 	new ResizeObserver(updateScrollBottomBtn).observe(messagesList);
+	// A notice over the message box ("Updated to …", an error) lifts the arrow by its
+	// own height, so the arrow stands above it rather than on its text.
+	function liftScrollBottomBtn() {
+		const top = composerContainer.getBoundingClientRect().top;
+		let lift = 0;
+		[infoBanner, errorBanner].forEach(function (b) {
+			if (b.offsetHeight) lift = Math.max(lift, top - b.getBoundingClientRect().top);
+		});
+		scrollBottomBtn.style.marginTop = lift ? -lift + 'px' : '';
+	}
+	const noticeWatch = new ResizeObserver(liftScrollBottomBtn);
+	noticeWatch.observe(infoBanner);
+	noticeWatch.observe(errorBanner);
 
 	// Single persistent scroll listener — avoids per-message listener accumulation
 	messagesContainer.addEventListener('scroll', function() {
@@ -6527,6 +6540,7 @@ function t(key, fallback) {
 		// folded corner, the format written on it, coloured by its kind of file.
 		const ICON_KINDS = { docx: 'word', doc: 'word', xlsx: 'sheet', xls: 'sheet', csv: 'sheet',
 			pdf: 'pdf', pptx: 'slides', ppt: 'slides', txt: 'text', md: 'text', markdown: 'text' };
+		const hasOwn = Object.prototype.hasOwnProperty;
 		function typeIcon(fileType) {
 			const type = String(fileType || '').toLowerCase();
 			const artifact = type === ARTIFACT_TYPE;
@@ -6534,7 +6548,7 @@ function t(key, fallback) {
 			const svg = document.createElementNS(ns, 'svg');
 			svg.setAttribute('viewBox', '0 0 32 40');
 			svg.setAttribute('aria-hidden', 'true');
-			svg.setAttribute('class', 'document-type-icon document-type-icon-' + (artifact ? 'artifact' : (ICON_KINDS[type] || 'other')));
+			svg.setAttribute('class', 'document-type-icon document-type-icon-' + (artifact ? 'artifact' : (hasOwn.call(ICON_KINDS, type) ? ICON_KINDS[type] : 'other')));
 			const page = document.createElementNS(ns, 'path');
 			page.setAttribute('class', 'document-type-icon-page');
 			page.setAttribute('d', 'M3 0h18l11 11v26a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z');
@@ -6546,7 +6560,7 @@ function t(key, fallback) {
 			text.setAttribute('x', '16');
 			text.setAttribute('y', '31');
 			text.setAttribute('text-anchor', 'middle');
-			text.textContent = artifact ? '</>' : type.toUpperCase();
+			text.textContent = artifact ? '</>' : type === 'markdown' ? 'MD' : type.toUpperCase();
 			// A long extension is squeezed to the page's width rather than run off it.
 			if (text.textContent.length > 4) {
 				text.setAttribute('textLength', '28');
@@ -6557,6 +6571,16 @@ function t(key, fallback) {
 			svg.appendChild(text);
 			return svg;
 		}
+
+		// The host serves a file no-store, so a picture is fetched only when its card
+		// comes near the screen, never all at once on every rebuild of the list.
+		const thumbWatch = window.IntersectionObserver ? new window.IntersectionObserver(function (entries) {
+			entries.forEach(function (entry) {
+				if (!entry.isIntersecting) return;
+				thumbWatch.unobserve(entry.target);
+				hostImage(entry.target, entry.target.dataset.src);
+			});
+		}, { rootMargin: '200px' }) : null;
 
 		// The card's visual. A picture shows itself over its icon, fetched the way a
 		// chat shows one (hostImage with a host, else the address itself); one that
@@ -6572,8 +6596,9 @@ function t(key, fallback) {
 				img.alt = '';
 				img.setAttribute('loading', 'lazy');
 				img.addEventListener('error', function () { img.remove(); });
-				if (window.StaffAIConfig && window.StaffAIConfig.host) hostImage(img, href);
-				else img.src = href;
+				if (window.StaffAIConfig && window.StaffAIConfig.host) {
+					if (thumbWatch) { img.dataset.src = href; thumbWatch.observe(img); } else hostImage(img, href);
+				} else img.src = href;
 				box.appendChild(img);
 			}
 			return box;
@@ -6642,6 +6667,7 @@ function t(key, fallback) {
 			const term = searchTerm();
 			setStatus(t('documentsLoading', 'Loading your documents…'), 'muted');
 			listEl.innerHTML = '';
+			if (thumbWatch) thumbWatch.disconnect();
 			if (emptyEl) emptyEl.style.display = 'none';
 			try {
 				// apiBase can be the plain-permalink ?rest_route= form — pick the

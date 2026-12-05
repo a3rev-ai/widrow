@@ -58,7 +58,9 @@ const DOCS = [
   doc('Plan page', 'html'),
   doc('Mystery', 'zzz'),
   doc('Plan contacts', 'csv'),
-  doc('Plan draft', 'txt')
+  doc('Plan draft', 'txt'),
+  doc('Plan readme', 'markdown'),
+  doc('Odd name', 'constructor')
 ];
 const PROJECTS = [{ project_id: 'p1', name: 'Launch', status: 'active' }];
 
@@ -67,6 +69,17 @@ function boot(opts) {
   const dom = new JSDOM(HTML, { url: 'https://e.test/staff-ai/', pretendToBeVisual: true });
   const window = dom.window, document = window.document;
   if (opts.host) window.StaffAIConfig = { host: {} };
+  // A stub IntersectionObserver: the harness says when a picture comes into view.
+  const seen = { observed: [], fire: null, disconnects: 0 };
+  if (opts.observer !== false) {
+    window.IntersectionObserver = function (fn, init) {
+      seen.margin = init && init.rootMargin;
+      seen.fire = img => fn([{ target: img, isIntersecting: true }]);
+      this.observe = img => seen.observed.push(img);
+      this.unobserve = img => { seen.observed = seen.observed.filter(x => x !== img); };
+      this.disconnect = () => { seen.disconnects++; seen.observed = []; };
+    };
+  }
   const messagesContainer = document.getElementById('messagesContainer');
   const composerContainer = document.getElementById('composerContainer');
   const api = new window.Function(
@@ -75,7 +88,7 @@ function boot(opts) {
   )(window, document, window.location, messagesContainer, composerContainer,
     document.getElementById('conversationList'));
 
-  const state = { requests: [], hostImages: [] };
+  const state = { requests: [], hostImages: [], seen: seen };
   async function apiRequest(url) {
     state.requests.push(url);
     if (/^\/projects/.test(url)) return { projects: PROJECTS };
@@ -151,9 +164,23 @@ const colour = c => { const s = icon(c); return s ? Array.from(s.classList).find
   {
     const t = boot({ host: true }); await enter(t);
     const img = visual(t.card('Site photo')) ? visual(t.card('Site photo')).querySelector('img') : null;
-    check(++n, 'with a host (the Tenant Portal), the picture is fetched through hostImage, as a chat fetches one',
+    const seen = t.state.seen;
+    check(++n, 'with a host (the Tenant Portal), nothing is fetched until the picture comes near the screen',
+      t.state.hostImages.length === 0 && seen.observed.length === 1 && seen.observed[0] === img && seen.margin === '200px',
+      'fetched=' + t.state.hostImages.length + ' observed=' + seen.observed.length + ' margin=' + seen.margin);
+    if (seen.fire && img) seen.fire(img);
+    check(++n, '  then it is fetched once through hostImage, as a chat fetches one, and no longer watched',
       t.state.hostImages.length === 1 && t.state.hostImages[0].img === img &&
-        t.state.hostImages[0].url === PNG_URL && !!img && !img.getAttribute('src'),
+        t.state.hostImages[0].url === PNG_URL && !!img && !img.getAttribute('src') && seen.observed.length === 0,
+      'calls=' + t.state.hostImages.length);
+    const before = seen.disconnects;
+    await choose(t, t.typeFilter() || t.document.createElement('select'), 'images');
+    check(++n, '  a rebuild of the list stops watching the old cards', seen.disconnects === before + 1,
+      'disconnects=' + seen.disconnects);
+  }
+  {
+    const t = boot({ host: true, observer: false }); await enter(t);
+    check(++n, 'a browser with no IntersectionObserver fetches the picture straight away', t.state.hostImages.length === 1,
       'calls=' + t.state.hostImages.length);
   }
 
@@ -163,7 +190,8 @@ const colour = c => { const s = icon(c); return s ? Array.from(s.classList).find
     const want = [
       ['Proposal', 'DOCX', 'word'], ['Budget', 'XLSX', 'sheet'], ['Signed quote', 'PDF', 'pdf'],
       ['Kickoff deck', 'PPTX', 'slides'], ['Plan notes', 'MD', 'text'], ['Plan page', '</>', 'artifact'],
-      ['Mystery', 'ZZZ', 'other'], ['Plan contacts', 'CSV', 'sheet'], ['Plan draft', 'TXT', 'text']
+      ['Mystery', 'ZZZ', 'other'], ['Plan contacts', 'CSV', 'sheet'], ['Plan draft', 'TXT', 'text'],
+      ['Plan readme', 'MD', 'text'], ['Odd name', 'CONSTRUCTOR', 'other']
     ];
     want.forEach(([title, lbl, kind]) => {
       const c = t.card(title);
@@ -189,7 +217,7 @@ const colour = c => { const s = icon(c); return s ? Array.from(s.classList).find
 
     const expect = {
       images: ['Site photo'],
-      documents: ['Proposal', 'Plan notes', 'Plan draft'],
+      documents: ['Proposal', 'Plan notes', 'Plan draft', 'Plan readme'],
       spreadsheets: ['Budget', 'Plan contacts'],
       pdfs: ['Signed quote'],
       slides: ['Kickoff deck'],
@@ -213,7 +241,7 @@ const colour = c => { const s = icon(c); return s ? Array.from(s.classList).find
     await choose(t, t.projectFilter(), 'p1');
     const all3 = t.titles().join('|');
     check(++n, 'the type filter applies together with the search box and the project filter',
-      both === 'Plan draft|Plan notes' && all3 === 'Plan notes', 'type+search=' + both + ' all three=' + all3);
+      both === 'Plan draft|Plan notes|Plan readme' && all3 === 'Plan notes', 'type+search=' + both + ' all three=' + all3);
   }
   {
     const t = boot({ docs: [DOCS[1], DOCS[2]] }); await enter(t);

@@ -122,6 +122,7 @@ Chat messages, user display name, session context, and the visitor's IP address 
 = 11.9.0 - 2026-12-05 =
 * Feature - In the Staff AI console, My documents shows a thumbnail for each picture and a file-type icon for every other file.
 * Feature - My documents can be narrowed by type: Images, Documents, Spreadsheets, PDFs, Slides or Artifacts.
+* Fix - In the Staff AI console, the scroll-to-latest arrow no longer covers the update notice.
 
 = 11.8.0 - 2026-12-05 =
 * Feature - In the Staff AI console, every file you attach in a chat has an options menu: Save to Documents, Save to a Project, or Delete.
