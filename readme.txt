@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 11.9.0
+Stable tag: 11.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,9 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 11.9.1 - 2026-12-08 =
+* Fix - The installed Staff AI app shows the Widrow mark as its icon, in place of the old DE icon.
 
 = 11.9.0 - 2026-12-05 =
 * Feature - In the Staff AI console, My documents shows a thumbnail for each picture and a file-type icon for every other file.
