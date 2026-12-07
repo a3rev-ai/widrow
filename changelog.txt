@@ -1,5 +1,8 @@
 *** Widrow AI Changelog ***
 
+= 11.9.1 - 2026/12/08 =
+* Fix - The installed Staff AI app shows the Widrow mark as its icon, in place of the old DE icon.
+
 = 11.9.0 - 2026/12/05 =
 * Feature - In the Staff AI console, My documents shows a thumbnail for each picture and a file-type icon for every other file.
 * Feature - My documents can be narrowed by type: Images, Documents, Spreadsheets, PDFs, Slides or Artifacts.
