@@ -17,7 +17,7 @@
  *
  * Runs the SHIPPED lines, sliced out of widrow-ai.php by the markers the block
  * carries, rather than a copy that can drift — the same rule
- * tests/browser/extract.js follows for the console's JS. widrow-ai.php cannot be
+ * tests/browser/extract.js follows for the widgets' JS. widrow-ai.php cannot be
  * required here: it boots the whole plugin.
  *
  * Runs standalone with WP stubs (no WordPress bootstrap).
