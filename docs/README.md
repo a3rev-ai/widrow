@@ -4,7 +4,7 @@ These are the standing engineering rules for the Widrow AI plugin: what contribu
 
 - `platform/` — the rules the plugin is built to: logging, escalation, document permissions, privacy posture, and the API, routing, search, security and tools contracts.
 - `ai-agents/` — the code-review and security-policy agents run on every change, and the workflow that requires both to pass before a merge.
-- `channels/` — the design of the Staff AI channel: overview, capability profile, toolset and the desktop app.
+- `channels/` — the design of the Staff AI channel: overview, capability profile and toolset.
 - `TESTING.md` — the test tiers and how to run them.
 - `LOGGING.md` — the logging reference for the plugin.
 

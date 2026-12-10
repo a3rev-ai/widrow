@@ -1,5 +1,9 @@
 *** Widrow AI Changelog ***
 
+= 12.0.0 - 2026/12/10 =
+* Tweak - A major release: the Staff AI console's files are removed from the plugin. Staff AI runs in the Tenant Portal, and no WordPress site has shown the console since 11.0.0, so nothing changes on your site.
+* Tweak - Customer Chat, the Setup Assistant and Content AI are unchanged.
+
 = 11.9.1 - 2026/12/08 =
 * Fix - The installed Staff AI app shows the Widrow mark as its icon, in place of the old DE icon.
 

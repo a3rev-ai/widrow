@@ -17,7 +17,7 @@
  * `stageAttachedFiles`, so the picker anchor moved with it. The one refusal
  * that path may carry is the missing thread, and it says so out loud.
  *
- * Runs standalone (no WordPress bootstrap) — JS and template pins are source
+ * Runs standalone (no WordPress bootstrap) — JS pins are source
  * scans, the instrument available to this suite for browser-side code.
  *
  * @package widrow-ai/tests
@@ -40,51 +40,7 @@ function assert_test( $cond, string $label ): void {
 }
 
 $root         = dirname( __DIR__ );
-$shell_src    = file_get_contents( $root . '/templates/staff-ai-shell.php' );
-$staff_js     = file_get_contents( $root . '/assets/js/staff-ai.js' );
 $customer_js  = file_get_contents( $root . '/assets/js/widrow-ai-customer-chat.js' );
-
-// ── Staff widget: the maxFiles chain is gone ─────────────────────────────────
-
-assert_test(
-	false === strpos( $shell_src, 'maxFiles' ),
-	'shell template: no maxFiles key in the localized upload config'
-);
-assert_test(
-	false === strpos( $shell_src, 'tooManyFiles' ),
-	'shell template: the tooManyFiles i18n string is gone'
-);
-assert_test(
-	1 === preg_match( '/upload:\s*\{\s*\n\s*allowedExtensions:/', $shell_src ),
-	'positive anchor: the upload config still opens with allowedExtensions — config intact, count key gone'
-);
-
-assert_test(
-	false === strpos( $staff_js, 'UPLOAD_MAX_FILES' ),
-	'staff-ai.js: UPLOAD_MAX_FILES is gone'
-);
-assert_test(
-	false === strpos( $staff_js, 'tooManyFiles' ),
-	'staff-ai.js: no count refusal string'
-);
-assert_test(
-	1 === preg_match( '/unsupportedType/', $staff_js ),
-	'positive anchor: validateFile still refuses unsupported extensions'
-);
-assert_test(
-	1 === preg_match(
-		'/return t\(\'unsupportedType\'[^;]+;\s*\}\s*(?:\/\/[^\n]*\s*)*return null;\s*\}/',
-		$staff_js
-	),
-	'block anchor: validateFile is type-check then null — no count refusal can live in its body'
-);
-assert_test(
-	1 === preg_match(
-		'/function stageFile\(file\) \{\s*var error = validateFile\(file\);/',
-		$staff_js
-	),
-	'block anchor: staff stageFile opens straight into validateFile — no count gate at the sink'
-);
 
 // ── Customer widget: maxFilesPerMessage and both silent gates are gone ──────
 

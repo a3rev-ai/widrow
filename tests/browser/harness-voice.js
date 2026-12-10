@@ -1,13 +1,13 @@
 /*
  * Hands-free voice — behavioural harness (V-S6b / v7.8.7). Runs the SHIPPED
  * assets/js/widrow-ai-voice.js inside jsdom against a fake microphone, and the
- * SHIPPED voice blocks of both surfaces (the console's and Customer Chat's,
- * each extracted by marker) against their own DOM. Nothing here is a copy of
+ * SHIPPED voice block of Customer Chat (extracted by marker) against its own
+ * DOM. Nothing here is a copy of
  * the code under test; the widget's phrase set is read out of its shipped
  * strings map rather than retyped. Since W75 (v8.12.0) also the live transcription
  * socket, against a fake WebSocket and a fake ScriptProcessor tap.
  *
- * Bite checks: VOICE_MODULE=… (the shared module), VOICE=… (the console block),
+ * Bite checks: VOICE_MODULE=… (the shared module),
  * CHAT_VOICE=… (the widget block), CHAT_STRINGS=… (the strings map) load a
  * scratch file instead.
  */
@@ -18,7 +18,6 @@ const extract = require('./extract');
 
 const MODULE = fs.readFileSync(
 	process.env.VOICE_MODULE ? path.resolve(process.env.VOICE_MODULE) : extract.VOICE_PATH, 'utf8');
-const VOICE = extract.voice();
 const CHAT_VOICE = extract.chatVoice();
 const STRINGS = new Function(extract.chatStrings() + '; return DEFAULT_STRINGS;')();
 
@@ -157,48 +156,6 @@ function boot(wave, bodyHtml) {
 const wait = (w, ms) => new Promise(r => w.setTimeout(r, ms));
 const CLIP = 2.4;
 const REPLY = { base64: 'AAAA', mime: 'audio/mpeg' };
-
-// ── The console's voice block, wired to a DOM and injectable stubs ───────
-const CONSOLE_HTML = '<button id="micBtn"></button><span id="micLabel"></span>'
-	+ '<textarea id="composerInput" placeholder="Ask"></textarea>';
-
-const CONSOLE_TAIL = `
-	return {
-		startTurn: function () { conversationOn = true; spokenTurn = true; },
-		handleSpokenStop: handleSpokenStop,
-		afterSpokenTurn: afterSpokenTurn,
-		use: function (rec, spk) { voiceRecorder = rec; speaker = spk; },
-		state: function () { return { on: conversationOn, spoken: spokenTurn,
-			stopped: turnReleased, mic: micBtn.dataset.state }; }
-	};`;
-
-function bootConsole(spoken) {
-	const page = boot(voicedWave, CONSOLE_HTML);
-	const { window } = page;
-	const document = window.document;
-	const calls = [];
-	const messages = [
-		{ role: 'user', content: '', via_voice: true, transcribing: true },
-		{ role: 'assistant', content: '', isTyping: true },
-	];
-	const factory = new window.Function(
-		'window', 'document', 't', 'micBtn', 'micLabel', 'composerInput',
-		'messages', 'renderMessages', 'showInfo', 'showError', 'removeTypingMessage',
-		'_streamAbort', 'assistantName', 'onAssistantName', 'isLoading', 'isReadOnly',
-		'hideError', 'hideInfo', 'streamTokenLeft', 'updateSendButton',
-		VOICE + CONSOLE_TAIL);
-	const api = factory(window, document,
-		(key, fallback) => fallback,
-		document.getElementById('micBtn'), document.getElementById('micLabel'),
-		document.getElementById('composerInput'),
-		messages, () => calls.push('render'), msg => calls.push('info:' + msg),
-		msg => calls.push('error:' + msg),
-		() => { const i = messages.findIndex(m => m.isTyping); if (i >= 0) messages.splice(i, 1); },
-		{ abort: () => calls.push('abort') }, 'Sue', () => {}, false, false,
-		() => {}, () => {}, () => 0, () => {});
-	if (spoken !== false) api.startTurn();
-	return { api, messages, calls, page };
-}
 
 // ── Customer Chat's voice section, same treatment ────────────────────────
 const CHAT_HTML = '<div id="messages"><div class="msg"><span id="bubble">Transcribing…</span></div></div>'
@@ -348,33 +305,6 @@ function check(n, label, cond, detail) {
 		check(5, 'a stop names the employee, leading or trailing; a bare phrase or a request does not',
 			wrong.length === 0 && cjkNamed === true && cjkBare === false,
 			'misjudged ' + wrong.join(', ') + ' cjkNamed=' + cjkNamed + ' cjkBare=' + cjkBare);
-	}
-	// 6. the console: the stop ends the session and renders no turn
-	{
-		const t = bootConsole();
-		const stopped = t.api.handleSpokenStop('Sue, stop.');
-		const s = t.api.state();
-		check(6, 'console — a spoken stop ends the session, aborts the turn and leaves no bubble behind',
-			stopped === true && t.messages.length === 0 && s.on === false && s.mic === 'idle' &&
-			t.calls.includes('abort') && t.calls.includes('info:Conversation ended.'),
-			'stopped=' + stopped + ' messages=' + t.messages.length + ' state=' + JSON.stringify(s) +
-			' calls=[' + t.calls + ']');
-	}
-	// 7. the console: anything else is a turn, exactly as before
-	{
-		const t = bootConsole();
-		const stopped = t.api.handleSpokenStop('Stop the newsletter going out on Friday.');
-		check(7, 'console — a non-stop transcript proceeds as a turn',
-			stopped === false && t.messages.length === 2 && t.api.state().on === true &&
-			!t.calls.includes('abort'), 'stopped=' + stopped + ' calls=[' + t.calls + ']');
-	}
-	// 8. the console: a turn that was TYPED is not ended by the word on screen
-	{
-		const t = bootConsole(false);
-		const stopped = t.api.handleSpokenStop('stop');
-		check(8, 'console — the stop rule fires on a SPOKEN turn only',
-			stopped === false && t.messages.length === 2 && !t.calls.includes('abort'),
-			'stopped=' + stopped + ' calls=[' + t.calls + ']');
 	}
 	// 9. the widget: the same phrase, out of its own shipped strings map
 	{
@@ -1176,27 +1106,6 @@ function check(n, label, cond, detail) {
 			check(48, 'superseded — whenIdle (what hands-free listens again on) resolves when the line playing ends, not after the dropped lines',
 				!whilePlaying && idle && JSON.stringify(played(t)) === '[1,2]',
 				'whilePlaying=' + whilePlaying + ' idle=' + idle + ' played=' + JSON.stringify(played(t)));
-		}
-		// 49. the console's hands-free loop: the mic opens again only once the next step's line has played
-		{
-			const c = bootConsole();
-			const t = c.page;
-			const speaker = await bootRounds(t);
-			const opened = [];
-			c.api.use({ start: () => { opened.push(played(t).length); return Promise.resolve(true); }, release() {} }, speaker);
-			await leadIn(t, speaker, 1);
-			speaker.speak('Two.', line(2), 2);
-			await settle(t.window);
-			speaker.speak('Three.', line(3), 2);
-			speaker.speak('Four.', line(4), 3);
-			supersede(speaker, 2);
-			c.api.afterSpokenTurn();   // the stream is over
-			await endLast(t);
-			const afterFirst = opened.length;
-			await endLast(t);
-			check(49, 'superseded — console: the mic stays closed while step 3\'s line is still to play, and opens once it has',
-				afterFirst === 0 && JSON.stringify(played(t)) === '[1,2,4]' && JSON.stringify(opened) === '[3]',
-				'afterFirst=' + afterFirst + ' played=' + JSON.stringify(played(t)) + ' opened=' + JSON.stringify(opened));
 		}
 		// 50. the lead-in is kept whole: its queued sentence and the one sent after its marker play
 		{

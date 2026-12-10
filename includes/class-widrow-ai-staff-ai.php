@@ -3,7 +3,7 @@
 /**
  * Class Widrow_AI_Staff_AI
  *
- * Staff AI REST routes for Content AI, and the console export's service worker and manifest.
+ * Staff AI REST routes for Content AI.
  *
  * @package widrow-ai
  * @since 1.1.0
@@ -16,7 +16,7 @@ if (! defined('ABSPATH')) {
 }
 
 /**
- * The Content AI routes (/staff-ai/content/*) and the console export's helpers.
+ * The Content AI routes (/staff-ai/content/*).
  */
 final class Widrow_AI_Staff_AI
 {
@@ -1650,76 +1650,5 @@ final class Widrow_AI_Staff_AI
 			self::access_denied_message(),
 			array('status' => 403)
 		);
-	}
-
-	/**
-	 * The manifest a host other than WordPress serves beside the exported console (W85 S8).
-	 *
-	 * The site's members, with every address relative to the host's own place and the
-	 * bundled icons, which the export copies to assets/images/. No site name: the export
-	 * runs without a site.
-	 *
-	 * @return array The web app manifest.
-	 */
-	public static function host_pwa_manifest(): array
-	{
-		$icons = array();
-		foreach (array(192, 512) as $size) {
-			$icons[] = array(
-				'src'     => 'assets/images/staff-ai-icon-' . $size . '.png?ver=' . WIDROW_AI_VERSION,
-				'sizes'   => $size . 'x' . $size,
-				'type'    => 'image/png',
-				'purpose' => 'any maskable',
-			);
-		}
-
-		return array(
-			'name'             => __('Staff AI', 'widrow-ai'),
-			'short_name'       => __('Staff AI', 'widrow-ai'),
-			'description'      => __('Staff AI Assistant', 'widrow-ai'),
-			'start_url'        => './',
-			'scope'            => './',
-			'display'          => 'standalone',
-			'background_color' => '#ffffff',
-			'theme_color'      => '#0C302E',
-			'icons'            => $icons,
-			'version'          => WIDROW_AI_VERSION,
-		);
-	}
-
-	/**
-	 * The service worker's text — written by the export (W85 S8).
-	 * Minimal worker — just enough for PWA installability.
-	 *
-	 * @return string The worker.
-	 */
-	public static function pwa_service_worker(): string
-	{
-		return <<<'JS'
-// Staff AI Service Worker — enables PWA install.
-const CACHE_NAME = 'staff-ai-v1';
-
-self.addEventListener('install', function(event) {
-	self.skipWaiting();
-});
-
-self.addEventListener('activate', function(event) {
-	event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener('fetch', function(event) {
-	// GETs only. The chat stream is a POST and must reach the network untouched: wrapping
-	// it in respondWith() turned a locked phone's dropped stream into "FetchEvent.respondWith
-	// received an error: Load failed" with nothing to fall back to (7.6.9, Steve's canary
-	// 2026-09-06). The page's own fetch now sees the drop and reloads the finished reply.
-	if (event.request.method !== 'GET') return;
-	// Network-first for everything else — Staff AI is a live app, not offline-capable.
-	event.respondWith(
-		fetch(event.request).catch(function() {
-			return caches.match(event.request);
-		})
-	);
-});
-JS;
 	}
 }

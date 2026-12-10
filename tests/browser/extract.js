@@ -1,9 +1,9 @@
 /*
- * Pull a block out of a SHIPPED widget script (assets/js/staff-ai.js, or the
- * customer-chat widget) by marker, so a harness exercises the real code text
- * rather than a copy that can drift.
+ * Pull a block out of a SHIPPED widget script (the customer-chat widget, the
+ * Setup Assistant drawer, the draft cards) by marker, so a harness exercises the
+ * real code text rather than a copy that can drift.
  *
- * The console's JS is one long IIFE over a shared closure — it cannot be
+ * A widget's JS is one long IIFE over a shared closure — it cannot be
  * `require`d, and there is no build step to hook. Slicing the file by the
  * comment markers the code already carries is what lets a harness run the
  * shipped lines: change the code and the harness runs the change; delete the
@@ -12,10 +12,8 @@
  * Every extractor asserts the names it expects to find, so a rename that moves
  * a function out of the block is a hard error here and not a silent pass.
  *
- * Each also honours an override env var (BLOCK, PROJECTS, MEMORIES, USAGE,
- * INTEGRATIONS, DOCVIEWER, DOCUMENTS, ATTACH_GATE, UPLOAD_STAGED, SCHEDULED, VOICE,
- * CHAT_VOICE, CHAT_STRINGS, ASK_ENTRY, ASK_ENTRY_CALLS, CHAT_ATTACHMENTS, UPLOAD_RAIL,
- * ATTACHMENT_PROMPT, DISPLAY_TEXT, CONVERSATION_LIST, CREATOR, TOOL_OUTPUT_CARD, CC_LOADER, CC_MODULE, PROJECT_CHIP) naming a file to load instead — that is how a "bite check" is run: put the OLD code back in
+ * Each also honours an override env var (ATTACH_GATE, UPLOAD_STAGED,
+ * CHAT_VOICE, CHAT_STRINGS, CREATOR, CC_LOADER, CC_MODULE) naming a file to load instead — that is how a "bite check" is run: put the OLD code back in
  * a scratch file, point the env var at it, and watch the checks that are meant
  * to catch the regression actually fail.
  */
@@ -23,7 +21,6 @@ const fs = require('fs');
 const path = require('path');
 
 const REPO = path.resolve(__dirname, '..', '..');
-const JS_PATH = path.join(REPO, 'assets/js/staff-ai.js');
 const CC_PATH = path.join(REPO, 'assets/js/widrow-ai-customer-chat.js');
 const CC_LOADER_PATH = path.join(REPO, 'assets/js/widrow-ai-customer-chat-loader.js');
 const VOICE_PATH = path.join(REPO, 'assets/js/widrow-ai-voice.js');
@@ -33,7 +30,7 @@ function slice(label, startMatch, endMatch, needs, envVar, file) {
 	if (envVar && process.env[envVar]) {
 		return fs.readFileSync(path.resolve(process.env[envVar]), 'utf8');
 	}
-	const src = fs.readFileSync(file || JS_PATH, 'utf8').split(/\r?\n/);
+	const src = fs.readFileSync(file, 'utf8').split(/\r?\n/);
 	const start = src.findIndex(startMatch);
 	const end = src.findIndex((l, i) => i > start && endMatch(l));
 	if (start < 0 || end < 0 || end <= start) {
@@ -46,334 +43,15 @@ function slice(label, startMatch, endMatch, needs, envVar, file) {
 	return block;
 }
 
-// The page shell: showPage / showChat / applyRoute, the hash listener, the
-// delegated sidebar click and the Escape rule (D-C3, D-C4, D-C6).
-function pageShell() {
-	return slice('page shell',
-		l => l.includes("── The console's page shell"),
-		l => l.includes('// New chat (shared with Projects'),
-		['function showPage', 'function showChat', 'function applyRoute', 'chatEntryBelow'],
-		'BLOCK');
-}
-
-// C7: the console's ⋯ menu, written once and shared by Projects, Documents,
-// Scheduled and Connections. It sits OUTSIDE the four page blocks, so every page
-// harness prepends this to run the page at all.
-function consoleMenu() {
-	return slice('createConsoleMenu',
-		l => l.includes('THE CONSOLE ⋯ MENU, WRITTEN ONCE'),
-		l => l.includes('// Inline web citations'),
-		['function createConsoleMenu', 'function toggle', 'function disclosure',
-			'function closeSheets', "e.key !== 'Escape'"],
-		'CONSOLE_MENU');
-}
-
-// initProjects, the C2 page (cards, the ⋯ menu, the touch sheets, Create).
-function projects() {
-	return slice('initProjects',
-		l => l.startsWith('\t(function initProjects() {'),
-		l => l.startsWith('\t(function initMemories() {'),
-		['consolePages.push', 'function createProject', 'function openProjectDocuments',
-			// C7: the page keeps its items and delegates the machinery - assert the
-			// DELEGATION, so a page that quietly loses its menu is still a hard error.
-			'createConsoleMenu({', 'manageMenu.toggle(', 'manageMenu.disclosure('],
-		'PROJECTS');
-}
-
-// The composer's project chip (P-B, P-E2): its state, renderProjectChip and the
-// two setters, through the boot render that follows them.
-function projectChip() {
-	return slice('project chip',
-		l => l.includes('// Projects P-B: "New chat in this project"'),
-		l => l.includes('// P-D3 (D-P14): read a document in place'),
-		['function renderProjectChip', 'function setActiveProject', 'function clearActiveProject'],
-		'PROJECT_CHIP');
-}
-
-// The C3 trio, each from its own marker to the block that follows it.
-function memories() {
-	return slice('initMemories',
-		l => l.startsWith('	(function initMemories() {'),
-		l => l.includes('// USAGE (Usage & Budgets D-U7)'),
-		// The Ask entry's three keys are built from the base now (C5), so the key
-		// to assert on is the base the block hands the shared helper.
-		['consolePages.push', 'function loadList', 'function removeMemory', "askEntry(askBtn, 'memories'"],
-		'MEMORIES');
-}
-
-function usage() {
-	return slice('initUsage',
-		l => l.startsWith('	(function initUsage() {'),
-		l => l.includes('// SCHEDULED TASKS (Phase 3)'),
-		['consolePages.push', 'function loadUsage', 'function render', 'usageRefresh'],
-		'USAGE');
-}
-
-function integrations() {
-	return slice('initIntegrations',
-		l => l.startsWith('	(function initIntegrations() {'),
-		l => l.includes('// MY DOCUMENTS PANEL (document library'),
-		['consolePages.push', 'function loadList', 'function renderRow', 'function connect', 'pageOpen',
-			// C7: the page keeps its items and delegates the machinery. Asserting the
-			// DELEGATION is what stops a page quietly losing its menu while the harness
-			// still passes - the same job the old 'function toggleManageMenu' did.
-			'function manageActions', 'createConsoleMenu({', 'manageMenu.toggle(',
-			'manageMenu.disclosure('],
-		'INTEGRATIONS');
-}
-
-// C4: the document viewer as a PAGE — its registry entry with the id-carrying
-// route, the chunked load, "Show more", and the download link off the response.
-// A-3 adds Share / Stop sharing and the link the page shows, which live in the
-// same block: name them here so a rename out of it is a hard error.
-function documentViewer() {
-	return slice('document viewer',
-		l => l.startsWith('\t(function initDocumentViewer() {'),
-		l => l.startsWith('\t(function initDocuments() {'),
-		['consolePages.push', 'async function load', 'async function fetchChunk',
-			'openDocumentViewer =', 'function renderShare', 'async function setShare'],
-		'DOCVIEWER');
-}
-
-// The iPhone/iPad hand-off: isIOS and shareFile, which the chat's download
-// card, the Documents menu and the viewer's Download all reach for.
-// 8.0.0: the chat's attachment render — a stored turn's pictures through the proxy.
-function chatAttachments() {
-	return slice('chat attachments',
-		l => l.includes('── Attachments in the chat (8.0.0'),
-		l => l.includes('── end attachments in the chat'),
-		['function attachmentUrl', 'function storedAttachment', 'function openAttachment',
-			'function appendFileAttachments', 'staff-ai-attachment/'],
-		'CHAT_ATTACHMENTS');
-}
-
-// 8.1.2: the line a wordless message sends — what the attachments are called.
-function attachmentPrompt() {
-	return slice('attachment prompt',
-		l => l.includes('── The line an attachment sends on its own (8.1.2'),
-		l => l.includes('── end the line an attachment sends on its own'),
-		['function attachmentPrompt', "startsWith('image/')",
-			// The four keys are written out as literals on purpose (D-C10) — assert
-			// each, so a helper that hides one from the coverage scan fails here.
-			"t('attachLinePicture'", "t('attachLinePictures'", "t('attachLineFile'", "t('attachLineFiles'"],
-		'ATTACHMENT_PROMPT');
-}
-
-// 8.1.2: the one statement in the send path that chooses between the typed
-// words and the line the attachments write for themselves.
-function displayText() {
-	return slice('displayText',
-		l => l.includes('// Wordless, the message says what it carries (8.1.2)'),
-		l => l.includes('messages.push({'),
-		['var displayText', 'attachmentPrompt(fileAttachments)', "t('analyzeFiles'"],
-		'DISPLAY_TEXT');
-}
-
-// 8.1.2: the history list's redraw, which has to leave the scroller where it was.
-function conversationList() {
-	return slice('renderConversationList',
-		l => l.startsWith('	function renderConversationList() {'),
-		l => l.includes('——— Chat Options: the row'),
-		['function renderConversationList', 'keepScrollTop',
-			"classList.add('active')", 'conversationList.insertBefore'],
-		'CONVERSATION_LIST');
-}
-
-// 8.0.0: the upload rail — init with the companion declared, the PUTs, commit.
-function uploadRail() {
-	return slice('uploadSingleFile',
-		l => l.startsWith('\tasync function uploadSingleFile(entry) {'),
-		l => l.startsWith('\tasync function uploadAllStagedFiles() {'),
-		['thumbnail_upload_url', 'initBody.thumbnail', '/uploads/commit'],
-		'UPLOAD_RAIL');
-}
-
-// The composer's staging: the extension map, validateFile, stageFile and the
-// staged chips/tiles, up to the upload rail.
-function uploadStaging() {
-	return slice('upload staging',
-		l => l.startsWith('\tconst UPLOAD_EXT_TO_MIME = {'),
-		l => l.startsWith('\t// Retry config for blob uploads'),
-		['UPLOAD_EXT_TO_MIME'], 'UPLOAD_STAGING')
-		+ '\n' + slice('upload staging',
-		l => l.startsWith('\tfunction getFileExtension(filename) {'),
-		l => l.startsWith('\tasync function uploadSingleFile(entry) {'),
-		['function validateFile', 'function stageFile', 'function renderStagedFiles'], 'UPLOAD_STAGING_FNS');
-}
-
-function installedShare() {
-	return slice('installed share',
-		l => l.includes('// An iPhone or iPad, installed or in Safari.'),
-		l => l.startsWith('\t// Create tool output card'),
-		['function isIOS', 'async function shareFile', 'navigator.share'],
-		'INSTALLED_SHARE');
-}
-
-// Artifacts (8.2.2): the card a tool result renders IN the conversation — the
-// one the chat shows when Sue makes a file. An html document is an artifact
-// here too: ARTIFACT where the type is named, Open beside Download.
-function toolOutputCard() {
-	return slice('createToolOutputCard',
-		l => l.startsWith('\t// Create tool output card'),
-		l => l.includes('// Scheme-validate a URL to http(s)'),
-		['function createToolOutputCard', 'ARTIFACT_TYPE', "t('documentsArtifact'",
-			"t('documentsOpen'", 'tool-output-download'],
-		'TOOL_OUTPUT_CARD');
-}
-
-// C6a: initDocuments on the card kit — the cards, the ⋯ menu and its touch
-// sheet, the inline "Move to project…" editor and Delete.
-function documents() {
-	return slice('initDocuments',
-		l => l.startsWith('\t(function initDocuments() {'),
-		l => l.startsWith('\t(function initArtifacts() {'),
-		['consolePages.push', 'function renderRow', 'function toggleAssignRow',
-			'function removeDoc',
-			// C7: the page keeps its items and delegates the machinery - assert the
-			// DELEGATION, so a page that quietly loses its menu is still a hard error.
-			'createConsoleMenu({', 'manageMenu.toggle(', 'manageMenu.disclosure('],
-		'DOCUMENTS');
-}
-
-// Artifacts A-2: the Artifacts page — html documents by day, each opening the artifact.
-function artifacts() {
-	return slice('initArtifacts',
-		l => l.startsWith('\t(function initArtifacts() {'),
-		l => l.startsWith('\t(function initProjects() {'),
-		['consolePages.push', 'function renderRow', 'async function loadList', 'ARTIFACT_TYPE', 'askEntry('],
-		'ARTIFACTS');
-}
-
-// Artifacts A-2 (D-A3): the frame's document — the type, the CSP string and
-// artifactDocument(), module-level so the viewer, the Documents card and the
-// Artifacts page share them. A harness that boots the viewer injects these.
-// A-3 (D-A4) adds artifactShareMark(), the globe/lock the two lists both draw.
-function artifactFrame() {
-	return slice('artifact frame',
-		l => l.startsWith('\tconst ARTIFACT_TYPE = '),
-		l => l.startsWith('\tlet projectsCache = '),
-		['ARTIFACT_CSP', 'function artifactDocument', 'function artifactShareMark'],
-		'ARTIFACT_FRAME');
-}
-
-// C5: the one "Ask X how this works" entry, and the seven shipped calls to it.
-// The helper is sliced by its markers; the calls are found BY PATTERN — an
-// askEntry( … ) at the console's inner indent through the line that closes it —
-// so a page that moves keeps its entry covered and a page that loses one is a
-// hard failure here rather than a quietly untested button.
-function askEntry() {
-	return slice('askEntry',
-		l => l.includes('── The "Ask X how this works" entry'),
-		l => l.includes('── end Ask entry'),
-		['function askEntry', "'AskNamed'", "'AskPrompt'", 'defaults.before'],
-		'ASK_ENTRY');
-}
-
-function askEntryCalls() {
-	if (process.env.ASK_ENTRY_CALLS) {
-		return JSON.parse(fs.readFileSync(path.resolve(process.env.ASK_ENTRY_CALLS), 'utf8'));
-	}
-	const src = fs.readFileSync(JS_PATH, 'utf8').split(/\r?\n/);
-	const calls = [];
-	for (let i = 0; i < src.length; i++) {
-		if (!/^\t\taskEntry\(/.test(src[i])) continue;
-		const end = src.findIndex((l, j) => j > i && l === '\t\t});');
-		if (end < 0) throw new Error('askEntry calls: UNCLOSED CALL at line ' + (i + 1));
-		const source = src.slice(i, end + 1).join('\n');
-		const base = /askEntry\(\s*[^,]+,\s*'([A-Za-z0-9_]+)'/.exec(source);
-		if (!base) throw new Error('askEntry calls: NO KEY BASE at line ' + (i + 1));
-		calls.push({ base: base[1], source: source, line: i + 1 });
-		i = end;
-	}
-	if (calls.length !== 8) {
-		throw new Error('askEntry calls: EXPECTED EIGHT, FOUND ' + calls.length +
-			' (' + calls.map(c => c.base).join(', ') + ')');
-	}
-	return calls;
-}
-
-// Append the shipped Ask-entry helper to a harness's parallel names/outer arrays,
-// built from the seam stubs those arrays already declare. Three harnesses wire it
-// exactly this way, so it lives here rather than three times over.
-function pushAskEntry(window, names, outer) {
-	const at = name => outer[names.indexOf(name)];
-	outer.push(buildAskEntry(window, {
-		t: at('t'), assistantName: at('assistantName'), onAssistantName: at('onAssistantName'),
-		clearActiveProject: at('clearActiveProject'), resetToNewChat: at('resetToNewChat'),
-		composerInput: at('composerInput'), updateSendButton: at('updateSendButton'),
-		sendMessage: at('sendMessage')
-	}));
-	names.push('askEntry');
-}
-
-// Compile the shipped Ask-entry helper into a harness's jsdom realm. Four pages
-// and the task creator call it now, so this is the one place they all get the
-// REAL helper — a harness that stood in a fake here would be testing its own
-// stub's labels instead of the console's.
-function buildAskEntry(window, deps) {
-	return new window.Function(
-		'window', 'document', 't', 'assistantName', 'onAssistantName', 'clearActiveProject',
-		'resetToNewChat', 'composerInput', 'updateSendButton', 'sendMessage',
-		askEntry() + '\nreturn askEntry;'
-	)(
-		window, window.document,
-		deps.t || function (key, def) { return def; },
-		deps.assistantName || '',
-		deps.onAssistantName || function (relabel) { relabel(); },
-		deps.clearActiveProject || function () {},
-		deps.resetToNewChat || function () {},
-		deps.composerInput,
-		deps.updateSendButton || function () {},
-		deps.sendMessage || function () {}
-	);
-}
-
-// C3b: the installed app's release check — the version compare, the quiet-moment
-// rule, the after-the-reload notice, and the visibilitychange listener driving them.
-function release() {
-	return slice('release check',
-		l => l.includes('── C3b: the installed app keeps up with the release'),
-		l => l.includes('// Render messages'),
-		['function quietEnough', 'function takeUpdateWhenQuiet', 'function checkForNewRelease',
-			"addEventListener('visibilitychange'"],
-		'RELEASE');
-}
-
-// The SSE stream handlers of both widgets — the streaming state, the renderer
+// The SSE stream handler of Customer Chat — the streaming state, the renderer
 // and the event switch (V-S7b: `step_superseded` moves a superseded round out
 // of the bubble).
-function scrollArrow() {
-	return slice('scroll arrow',
-		l => l.includes('// Smart scroll — only auto-scroll during streaming'),
-		l => l.includes('// Tweaks item 4 (2026-09-02)'),
-		['function isNearBottom', 'function updateScrollBottomBtn', 'new ResizeObserver'],
-		'SCROLLARROW');
-}
-
-function staffAiStream() {
-	return slice('staff-ai stream',
-		l => l.includes('// Progressive markdown rendering state.'),
-		l => l.includes('// Read SSE chunks'),
-		['function renderStreamChunk', 'async function processEventQueue'],
-		'STAFFSTREAM');
-}
-
 function customerChatStream() {
 	return slice('customer-chat stream',
 		l => l.includes('// Progressive text rendering state.'),
 		l => l.includes('var sentAt = Date.now();'),
 		['function drainNextWord', 'function handleSSEEvent'],
 		'CCSTREAM', CC_PATH);
-}
-
-// The console's voice block: the recorder wiring, endConversation, and the
-// spoken-stop rule (V-S6b).
-function voice() {
-	return slice('voice',
-		l => l.includes('// VOICE (7.7.1)'),
-		l => l.startsWith('\tasync function sendMessage() {'),
-		['function handleSpokenStop', 'function endConversation', 'function dropUnfilledTranscript'],
-		'VOICE');
 }
 
 // Customer Chat's voice section, out of the widget's own file.
@@ -393,22 +71,6 @@ function chatStrings() {
 		l => l.includes('var SANITIZE_CONFIG = {'),
 		['voiceStopPhrases', 'micStart'],
 		'CHAT_STRINGS', CC_PATH);
-}
-
-// initScheduled, the Scheduled page and its creator/editor modal (row 9: the
-// `once` cadence, the date field, the card's two one-off badges; C6b: the cards
-// on the kit, and the one ⋯ menu both card types share).
-function scheduled() {
-	return slice('initScheduled',
-		l => l.includes('// SCHEDULED TASKS (Phase 3)'),
-		l => l.includes('// UPLOAD EVENT HANDLERS'),
-		['consolePages.push', 'function scheduleBadgeText', 'function onceDate',
-			'function applyCadenceRows', 'function fillTaskForm', 'function saveTask',
-			'function baseCard',
-			// C7: the page keeps its items and delegates the machinery - assert the
-			// DELEGATION, so a page that quietly loses its menu is still a hard error.
-			'createConsoleMenu({', 'manageMenu.toggle(', 'manageMenu.disclosure('],
-		'SCHEDULED');
 }
 
 // ── Customer Chat (U-1b) ────────────────────────────────────────────────
@@ -500,46 +162,6 @@ function creator() {
 		'CREATOR', DRAFT_CARDS_PATH);
 }
 
-// ── The shipped TEMPLATE, sliced the same way ───────────────────────────
-// A harness that hand-writes its own copy of a <section> tests the copy: the
-// page can be renamed, lose an id, change a description or take the wrong
-// button class and every behaviour check still passes. These pull the real
-// markup out of templates/staff-ai-shell.php and hand it to jsdom, so the
-// behaviour checks run against what ships.
-
-const TEMPLATE_PATH = path.join(REPO, 'templates/staff-ai-shell.php');
-
-function templateSource() {
-	// TEMPLATE names an older shell for a bite check, as the block env vars do.
-	return fs.readFileSync(process.env.TEMPLATE ? path.resolve(process.env.TEMPLATE) : TEMPLATE_PATH, 'utf8');
-}
-
-// The two WordPress escapers the console's markup uses, so a sliced string
-// reaches the DOM the way the page renders it. Anything else inside <?php … ?>
-// is a hard error rather than raw PHP smuggled into the fixture.
-function phpToHtml(chunk, label) {
-	const htmlEsc = v => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-	const attrEsc = v => htmlEsc(v).replace(/"/g, '&quot;');
-	const unquote = v => v.replace(/\\(['\\])/g, '$1');
-	const ECHO = /<\?php\s+echo\s+esc_(html|attr)__\(\s*'((?:\\.|[^'\\])*)'\s*,\s*'widrow-ai'\s*\);\s*\?>/g;
-	// One interpolated string in the creator: printf( esc_html__( '…%s' ),
-	// esc_html( $expr ) ). The value is the reader's own session, so the fixture
-	// names a stand-in; the SHIPPED sentence around it is what matters here.
-	const PRINTF = /<\?php\s*(?:\/\*[\s\S]*?\*\/\s*)?printf\(\s*esc_html__\(\s*'((?:\\.|[^'\\])*)'\s*,\s*'widrow-ai'\s*\)\s*,\s*esc_html\([^)]*\)\s*\);\s*\?>/g;
-	// A block that carries only a comment renders nothing. The body is spelled
-	// "anything that is not the terminator" rather than lazily: a lazy run can
-	// still be pushed PAST its own `*/` to satisfy the `?>` that follows, which
-	// would swallow a real echo sitting between the two.
-	const COMMENT = /<\?php\s*\/\*(?:(?!\*\/)[\s\S])*\*\/\s*\?>/g;
-	const out = chunk
-		.replace(PRINTF, (m, str) => htmlEsc(unquote(str)).replace('%s', 'you@example.test'))
-		.replace(COMMENT, '')
-		.replace(ECHO, (m, kind, str) => (kind === 'attr' ? attrEsc : htmlEsc)(unquote(str)));
-	const left = out.match(/<\?php[\s\S]*?\?>/);
-	if (left) throw new Error(label + ': unhandled PHP in the sliced markup — ' + left[0].slice(0, 80));
-	return out;
-}
-
 // Slice one balanced element by its opening tag, counting nesting so a child of
 // the same kind added later cannot truncate the slice.
 function element(src, tag, openMatch, label) {
@@ -555,28 +177,6 @@ function element(src, tag, openMatch, label) {
 		if (depth === 0) return lines.slice(start, i + 1).join('\n');
 	}
 	throw new Error(label + ': UNBALANCED <' + tag + '>');
-}
-
-// The console page section with this id, e.g. 'memoriesPane'.
-function templatePage(id) {
-	const chunk = element(templateSource(), 'section',
-		l => l.includes('id="' + id + '"'), 'section#' + id);
-	if (!/class="console-page/.test(chunk)) throw new Error('section#' + id + ': not a .console-page');
-	return phpToHtml(chunk, 'section#' + id);
-}
-
-// The sidebar nav, so the entries the shell delegates from are the shipped ones
-// — their tag, their href, and whether they still claim to open a dialog.
-function templateNav() {
-	return phpToHtml(
-		element(templateSource(), 'nav', l => l.includes('class="sidebar-nav"'), 'nav.sidebar-nav'),
-		'nav.sidebar-nav');
-}
-
-// A .modal-overlay by id, e.g. 'scheduleModal' — the creator/editor's markup.
-function templateModal(id) {
-	return phpToHtml(element(templateSource(), 'div',
-		l => l.includes('id="' + id + '"'), 'div#' + id), 'div#' + id);
 }
 
 // ── The stylesheet, as rules ────────────────────────────────────────────
@@ -655,10 +255,7 @@ function stubMatchMedia(w) {
 	w.matchMedia = q => ({ media: q, matches: q.split(',').some(part => part.split(/\band\b/).every(holds)) });
 }
 
-module.exports = { REPO, stubMatchMedia, JS_PATH, CC_PATH, VOICE_PATH, ADMIN_PATH, creator, DRAFT_CARDS_PATH, TEMPLATE_PATH, slice, element, pageShell, consoleMenu, projects, projectChip, memories, installedShare, toolOutputCard,
-	chatAttachments, uploadRail, uploadStaging, attachmentPrompt, displayText, conversationList,
-	usage, integrations, documentViewer, documents, artifacts, artifactFrame, cssRules, mediaBlock, ruleBody, RULE_START,
-	setupAssistantCollapse, DRAWER_JS_PATH, release, askEntry, askEntryCalls, buildAskEntry, pushAskEntry,
-	staffAiStream, scrollArrow, customerChatStream, scheduled,
-	attachGate, uploadStaged, chatAsk, chatOpening, customerChatSource, customerChatLoader, voice, chatVoice, chatStrings,
-	templateSource, templatePage, templateNav, templateModal, phpToHtml };
+module.exports = { REPO, stubMatchMedia, CC_PATH, VOICE_PATH, ADMIN_PATH, creator, DRAFT_CARDS_PATH, slice, element,
+	cssRules, mediaBlock, ruleBody, RULE_START,
+	setupAssistantCollapse, DRAWER_JS_PATH, customerChatStream,
+	attachGate, uploadStaged, chatAsk, chatOpening, customerChatSource, customerChatLoader, chatVoice, chatStrings };

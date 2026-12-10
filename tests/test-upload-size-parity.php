@@ -17,7 +17,7 @@
  * The `.size >` scan is a SINGLE-SHAPE TRIPWIRE, not proof of absence. It
  * catches the shape a re-grown ceiling actually takes — a greater-than
  * comparison against the File API's own property, at any call site in
- * either widget — because that is how every instance this campaign deleted
+ * the widget — because that is how every instance this campaign deleted
  * was written. It does NOT catch a ceiling expressed some other way
  * (a helper reading `f.file.size` into a local first, a `<`-flipped
  * operand order, a byte count derived from a FileReader result). Claiming
@@ -47,7 +47,6 @@ function assert_test( $cond, string $label ): void {
 
 $root        = dirname( __DIR__ );
 $customer_js = file_get_contents( $root . '/assets/js/widrow-ai-customer-chat.js' );
-$staff_js    = file_get_contents( $root . '/assets/js/staff-ai.js' );
 $core_php    = file_get_contents( $root . '/includes/class-widrow-ai.php' );
 
 /**
@@ -90,15 +89,10 @@ assert_test(
 	1 === preg_match( '/File is empty/', $customer_js ),
 	'positive anchors: the zero-size refusal (malformed input) and the type refusal both stay'
 );
-// Negative tripwire, BOTH widgets — this file is named parity and its
-// sibling pins both, so pinning one widget would leave the staff half of
-// the same class unwatched. Staff passes today (its 5.7.11 deletion), so
-// the pin locks a property that already holds rather than asserting a
-// future one. Comment lines excluded — see strip_comment_lines().
+// Negative tripwire. Comment lines excluded — see strip_comment_lines().
 foreach (
 	array(
 		'customer-chat.js' => $customer_js,
-		'staff-ai.js'      => $staff_js,
 	) as $label => $src
 ) {
 	assert_test(

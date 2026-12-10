@@ -1,20 +1,19 @@
 /*
- * Dictation on the microphone (v11.6.0) — both chat screens.
+ * Dictation on the microphone (v11.6.0) — Customer Chat.
  *
- * Customer Chat runs its SHIPPED module whole in jsdom (as harness-cc-conversation.js does);
- * the console runs its SHIPPED blocks, sliced by marker (as harness-console-conversation.js
- * does), against a fake host. Each gets a fake recorder per createRecorder call, so a check
+ * Customer Chat runs its SHIPPED module whole in jsdom (as harness-cc-conversation.js does).
+ * It gets a fake recorder per createRecorder call, so a check
  * can hold a recording open and hand back what it heard: live words, or a clip.
  *
- * What it holds, on each screen: the microphone shows wherever the voice is on, named for
+ * What it holds: the microphone shows wherever the voice is on, named for
  * dictation; a tap records on the mic's own recorder, which no pause ends (it is given no
  * silence stop) and whose live socket asks for no turn signal; a second tap puts the words
  * in the box at the cursor, a space from the words around them, the box focused, and sends
  * nothing; what is then sent is a typed message (no via_voice, no audio, no speech_out) and
  * no recorder opens again after its reply; a recording with no live words is posted to the
  * transcribe request (the widget: direct on its stream token, through the site on a 401 or
- * 403 or with no token; the console: through its host) and its text goes in the box; each
- * refusal says the screen's own line and leaves the box as it was; the round button starts
+ * 403 or with no token) and its text goes in the box; each
+ * refusal says its own line and leaves the box as it was; the round button starts
  * and ends the older hands-free voice where conversation mode is off, and during it the mic
  * is that voice's mic, as before.
  */
@@ -174,97 +173,6 @@ async function bootWidget(opts) {
 		},
 	});
 	return h;
-}
-
-// ── The console ──────────────────────────────────────────────────────────
-const s = (label, start, end, needs) => extract.slice(label, start, end, needs);
-const REQUEST = s('request path', l => l.includes('// Every request that carries the nonce'), l => l.includes('\t// Elements'), ['async function apiRequest']);
-const INFO = s('info banner', l => l.includes('\t// Show info'), l => l.includes('// Smart scroll'), ['function showInfo', 'function showError']);
-const BUTTON = s('send button', l => l.includes('// Update send button state.'), l => l.includes('// The Stop button end'), ['function updateSendButton']);
-const CLICK = s('send button click', l => l.startsWith("\tsendBtn.addEventListener('click'"), l => l.includes('\t// Show info'), ['requestStop()']);
-const VOICE = extract.voice();
-const DOOR = 'https://api.defho.test/api/tenant/acme/staff-ai';
-
-function bootConsole(opts) {
-	opts = opts || {};
-	const dom = new JSDOM('<!doctype html><div id="messagesContainer"><div id="messagesList"></div></div>' +
-		'<div id="infoBanner"></div><div id="errorBanner"></div>' +
-		'<div class="composer"><textarea id="composerInput" placeholder="Ask"></textarea><div id="dictationWave"></div></div><button id="sendBtn"></button>' +
-		'<button id="micBtn"></button><span id="micLabel"></span>',
-	{ url: 'https://acme.defho.test/staff-ai/acme/', pretendToBeVisual: true, runScripts: 'outside-only' });
-	const window = dom.window, document = window.document;
-	if (opts.reduced) window.reducedMotion = 'reduce';
-	extract.stubMatchMedia(window);
-	const $ = id => document.getElementById(id);
-	const recs = fakeRecorders();
-	const insertAtCursor = realInsert(window);
-	const calls = [], sent = [];
-	window.DefVoice = {
-		supported: () => true, micAllowedBySite: () => true, log: () => ['noted by the phone'], note() {}, isStopPhrase: () => false, insertAtCursor, createWave: window.realWave,
-		createSpeaker: () => ({ unlock() {}, stop() {}, speak() {}, end() {}, whenIdle: () => Promise.resolve() }),
-		createRecorder: recs.create,
-		toBase64: () => Promise.resolve('QUFBQQ=='),
-	};
-	const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-	const transcribe = opts.transcribe || (() => json(200, { text: 'from the clip' }));
-	const host = {
-		fetch(url, init) {
-			init = init || {};
-			calls.push({ url, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
-			if (url === DOOR + '/voice/transcribe') return Promise.resolve(transcribe());
-			return Promise.resolve(json(200, {}));
-		},
-		voice: true,
-		live: () => ({ url: 'wss://api.defho.test/live', token: 'live-tok' }),
-	};
-	const StaffAIConfig = { nonce: 'n0', host };
-	window.StaffAIConfig = StaffAIConfig;
-	const deps = {
-		window, document, DefVoice: window.DefVoice, navigator: { language: 'en-AU' }, StaffAIConfig, apiBase: DOOR,
-		fetch: () => Promise.reject(new Error('no network but the host')), Response, Event: window.Event,
-		console: { error() {}, warn() {}, log() {}, info() {} },
-		setTimeout, localStorage: window.localStorage,
-		messagesList: $('messagesList'), messagesContainer: $('messagesContainer'), errorBanner: $('errorBanner'), infoBanner: $('infoBanner'),
-		composerInput: $('composerInput'), sendBtn: $('sendBtn'), micBtn: $('micBtn'), micLabel: $('micLabel'),
-		hasActiveFiles: () => false, stagedFiles: [], renderMessages() {}, removeTypingMessage() {}, _streamAbort: null,
-		chatStreamUrl: DOOR + '/chat/stream', streamTokenLeft: () => 0, isStreaming: false,
-		sendMessage: () => { sent.push($('composerInput').value); },
-	};
-	const HEAD = `
-		let nonce = StaffAIConfig.nonce;
-		let messages = [], isLoading = false, isReadOnly = false, currentConversationId = 'th-1', assistantName = 'Sue', _isStreaming = false;
-		function t(k, d) { return d; }
-		function onAssistantName(fn) { fn(); }
-		function sendMessageStreaming() { return Promise.resolve(); }
-	`;
-	const TAIL = `
-		initVoice();
-		return { update: updateSendButton, state: function () { return { on: conversationOn, mic: micBtn.dataset.state }; } };`;
-	const names = Object.keys(deps);
-	const api = new window.Function(...names, HEAD + REQUEST + '\n' + INFO + '\n' + BUTTON + '\n' + CLICK + '\n' + VOICE + TAIL)(...names.map(k => deps[k]));
-	return {
-		window, document, api, recs, calls, sent, $,
-		box: () => $('composerInput'),
-		role: () => $('sendBtn').dataset.voice || 'today',
-		waveShown: () => $('composerInput').parentNode.classList.contains('is-dictating'),
-		bars: () => Array.from($('dictationWave').querySelectorAll('span')).map(b => b.style.height),
-		info: () => $('infoBanner').classList.contains('visible') ? $('infoBanner').textContent : '',
-		error: () => $('errorBanner').classList.contains('visible') ? $('errorBanner').textContent : '',
-		transcribes: () => calls.filter(c => c.url === DOOR + '/voice/transcribe'),
-		type: (text, cursor) => {
-			$('composerInput').value = text;
-			if (cursor !== undefined) $('composerInput').setSelectionRange(cursor, cursor);
-		},
-		dictate: async heard => {
-			$('micBtn').click();
-			await sleep(10);
-			$('micBtn').click();
-			await sleep(5);
-			const r = recs.mic();
-			if (r && r.finish) r.finish(heard);
-			await sleep(30);
-		},
-	};
 }
 
 (async function () {
@@ -455,134 +363,6 @@ function bootConsole(opts) {
 			hf.releases >= 1 && h.role() === 'start' && h.mic().dataset.state === 'idle', show({ releases: hf.releases, role: h.role() }));
 	});
 
-	// ════ The console ════
-	await run('console: the controls', async () => {
-		const t = bootConsole();
-		await sleep(5);
-		const markup = /<button type="button" class="mic-btn" id="micBtn"[^>]*>/.exec(extract.phpToHtml(
-			extract.element(extract.templateSource(), 'button', l => l.includes('id="micBtn"'), 'micBtn'), 'micBtn'));
-		check('console, conversation off: the mic shows, named "Dictate" (its markup and its idle label); the round button is Start voice',
-			!t.$('micBtn').hidden && !!markup && /aria-label="Dictate"/.test(markup[0]) && /title="Dictate"/.test(markup[0]) &&
-				t.role() === 'start',
-			show({ hidden: t.$('micBtn').hidden, markup: markup && markup[0], role: t.role() }));
-	});
-
-	await run('console: tap, speak, tap', async () => {
-		const t = bootConsole();
-		t.$('micBtn').click();
-		await sleep(10);
-		const r = t.recs.mic();
-		const live = r && r.starts[0];
-		check('console — a tap records on the mic\'s own recorder (no silence stop), on the host\'s live socket with no turn signal',
-			!!r && r.recording && !!live && live.turn === false && live.url === 'wss://api.defho.test/live' && live.token === 'live-tok' &&
-				t.$('micBtn').dataset.state === 'listening' && t.recs.handsFree().starts.length === 0,
-			show({ live, state: t.$('micBtn').dataset.state }));
-		t.type('Hi', 2);
-		t.$('micBtn').click();
-		await sleep(5);
-		r.finish(SAID);
-		await sleep(30);
-		check('console — the second tap: the words in the box after what is there, the box focused, nothing sent',
-			t.box().value === 'Hi book a table for two' && t.document.activeElement === t.box() && t.sent.length === 0 &&
-				t.$('micBtn').dataset.state === 'idle' && t.$('micBtn').getAttribute('aria-label') === 'Dictate' && t.calls.length === 0,
-			show({ value: t.box().value, sent: t.sent, calls: t.calls.length }));
-		check('console — no pause ends it: the mic\'s recorder has no silence stop',
-			typeof r.opts.onSilence !== 'function' && typeof r.opts.onAutoStop === 'function' && typeof r.opts.onIdle === 'function');
-	});
-
-	await run('console: the cursor', async () => {
-		const t = bootConsole();
-		t.type('Hello there', 5);
-		await t.dictate({ transcript: 'big', spoke: true, seconds: 1 });
-		check('console — the words go in at the cursor', t.box().value === 'Hello big there', t.box().value);
-	});
-
-	await run('console: the clip', async () => {
-		const t = bootConsole();
-		await t.dictate(CLIP);
-		const c = t.transcribes()[0] || {};
-		check('console — a clip: POST the host\'s voice/transcribe with the three audio fields; its text in the box',
-			t.transcribes().length === 1 && c.method === 'POST' &&
-				show(c.body) === show({ audio_base64: 'QUFBQQ==', audio_mime: 'audio/mp4', audio_seconds: 3.2 }) && t.box().value === 'from the clip',
-			show({ c, value: t.box().value }));
-	});
-
-	const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-	for (const [why, answer, want] of [
-		['422 nothing_heard', () => json(422, { detail: { error: 'nothing_heard', message: 'x' } }), { info: 'Nothing was heard. Try again a little closer to the microphone.' }],
-		['502 transcription_failed', () => json(502, { code: 'staff_ai_service_error', message: 'Service error', error: 'transcription_failed' }), { info: 'That recording could not be transcribed. Please try again.' }],
-		['502 voice_unavailable', () => json(502, { code: 'staff_ai_service_error', message: 'Service error', error: 'voice_unavailable' }), { info: "Voice isn't available right now. You can type your message below instead." }],
-		['415 not_audio', () => json(415, { detail: { error: 'not_audio', message: 'x' } }), { info: 'That recording could not be transcribed. Please try again.' }],
-		['502 with no error field', () => json(502, { code: 'staff_ai_service_error', message: 'The assistant is unavailable right now.' }), { error: 'The assistant is unavailable right now.' }],
-	]) {
-		await run('console: refusal ' + why, async () => {
-			const t = bootConsole({ transcribe: answer });
-			t.type('Keep this', 9);
-			await t.dictate(CLIP);
-			const got = want.info ? t.info() : t.error();
-			check('console — refusal ' + why + ': ' + (want.info ? 'its line' : 'the service error, as elsewhere') + ', the box left as it was',
-				got.indexOf(want.info || want.error) !== -1 && t.box().value === 'Keep this' && t.$('micBtn').dataset.state === 'idle',
-				show({ info: t.info(), error: t.error(), value: t.box().value }));
-		});
-	}
-
-	await run('console: the round button, conversation off', async () => {
-		const t = bootConsole();
-		t.$('sendBtn').click();
-		await sleep(10);
-		const hf = t.recs.handsFree();
-		check('console, conversation off — Start voice starts today\'s hands-free voice; End voice shows, the mic stays as that voice\'s mic',
-			hf.starts.length === 1 && t.recs.mic().starts.length === 0 && t.role() === 'end' && !t.$('micBtn').hidden,
-			show({ hf: hf.starts.length, role: t.role(), hidden: t.$('micBtn').hidden }));
-		t.$('sendBtn').click();
-		await sleep(10);
-		check('console — End voice ends it: released, back to Start voice', hf.releases >= 1 && t.role() === 'start' && !t.api.state().on,
-			show({ releases: hf.releases, role: t.role() }));
-	});
-
-	// ════ The voice log: a long press or a right-click on the mic, and on Start voice / End voice ════
-	await run('console: the voice log', async () => {
-		const t = bootConsole();
-		const fire = (el, type) => { const e = new t.window.Event(type, { cancelable: true }); el.dispatchEvent(e); return e; };
-		const shown = () => /noted by the phone/.test(t.info());
-		const clear = () => t.$('infoBanner').classList.remove('visible');
-		const longPress = async el => { fire(el, 'touchstart'); await sleep(700); fire(el, 'touchend'); };
-		const mic = t.$('micBtn');
-		let e = fire(mic, 'contextmenu');
-		check('console — a right-click on the mic shows the voice log (the browser\'s menu held back)', shown() && e.defaultPrevented, t.info());
-		clear();
-		await longPress(mic);
-		mic.click();   // the click a phone sends when the press is let go
-		await sleep(10);
-		check('console — a long press on the mic shows the voice log, and the click that ends it starts no dictation',
-			shown() && t.recs.mic().starts.length === 0 && mic.dataset.state !== 'listening', show({ info: t.info(), starts: t.recs.mic().starts.length }));
-		clear();
-		await longPress(mic);   // a press whose click never came…
-		fire(mic, 'touchstart'); fire(mic, 'touchend'); mic.click();
-		await sleep(10);
-		check('console — …does not swallow the next tap: it dictates', t.recs.mic().starts.length === 1, show({ starts: t.recs.mic().starts.length }));
-		const fresh = bootConsole();
-		const fbtn = fresh.$('sendBtn');
-		const ffire = (el, type) => { const ev = new fresh.window.Event(type, { cancelable: true }); el.dispatchEvent(ev); return ev; };
-		const fshown = () => /noted by the phone/.test(fresh.info());
-		e = ffire(fbtn, 'contextmenu');
-		check('console — a right-click on Start voice shows the voice log', fresh.role() === 'start' && fshown() && e.defaultPrevented, fresh.info());
-		fresh.$('infoBanner').classList.remove('visible');
-		ffire(fbtn, 'touchstart'); await sleep(700); ffire(fbtn, 'touchend');
-		fbtn.click();
-		await sleep(10);
-		check('console — a long press on Start voice shows the voice log, and letting go starts nothing',
-			fshown() && fresh.recs.handsFree().starts.length === 0 && fresh.role() === 'start', show({ info: fresh.info(), role: fresh.role() }));
-		fresh.$('infoBanner').classList.remove('visible');
-		fresh.type('Hello');
-		fresh.$('composerInput').dispatchEvent(new fresh.window.Event('input'));
-		fresh.api.update();
-		e = ffire(fbtn, 'contextmenu');
-		ffire(fbtn, 'touchstart'); await sleep(700); ffire(fbtn, 'touchend');
-		check('console — the round button showing Send does not show the log (right-click or long press)',
-			fresh.role() === 'send' && !fshown() && !e.defaultPrevented, show({ role: fresh.role(), info: fresh.info() }));
-	});
-
 	// ════ While a dictation records (11.6.2): the wave, a stop square, and Send in one tap ════
 	const screens = {
 		widget: {
@@ -599,23 +379,6 @@ function bootConsole(opts) {
 				return h;
 			},
 			refusal: why => ({ direct: () => why }),
-		},
-		console: {
-			boot: async o => {
-				const t = bootConsole(o);
-				await sleep(5);
-				t.mic = () => t.$('micBtn');
-				t.tapMic = () => t.$('micBtn').click();
-				t.tapSend = () => t.$('sendBtn').click();
-				t.micName = () => t.$('micBtn').getAttribute('aria-label');
-				t.sendOn = () => !t.$('sendBtn').disabled;
-				t.sendName = () => t.$('sendBtn').getAttribute('aria-label');
-				t.lastSent = () => t.sent.length ? { text: t.sent[0], voice: false } : undefined;
-				t.sentCount = () => t.sent.length;
-				t.line = () => t.info() || t.error();
-				return t;
-			},
-			refusal: why => ({ transcribe: () => json(why.status, why.body) }),
 		},
 	};
 	for (const [name, sc] of Object.entries(screens)) {
@@ -665,7 +428,7 @@ function bootConsole(opts) {
 				show({ stopped, sent: h.sentCount(), got }));
 			await sleep(30);
 			check(name + ' — after it the box is empty, the wave gone, and no recorder opens again',
-				(name === 'console' || h.box().value === '') && !h.waveShown() && r.starts.length === 1 && h.recs.handsFree().starts.length === 0,
+				h.box().value === '' && !h.waveShown() && r.starts.length === 1 && h.recs.handsFree().starts.length === 0,
 				show({ value: h.box().value, wave: h.waveShown(), starts: r.starts.length }));
 		});
 
@@ -744,19 +507,12 @@ function bootConsole(opts) {
 		});
 	}
 
-	// The wave's look: each screen's own colours, and still under reduced motion.
+	// The wave's look: the widget's own colours, and still under reduced motion.
 	const CC_CSS = fs.readFileSync(path.join(extract.REPO, 'assets/css/widrow-ai-customer-chat.css'), 'utf8');
-	const SA_CSS = fs.readFileSync(path.join(extract.REPO, 'assets/css/staff-ai.css'), 'utf8');
 	const reducedBlocks = css => (css.match(/@media[^{]*prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\n\}/g) || []).join('\n');
 	check('look — the widget\'s wave bars are its own primary colour; under reduced motion they have no transition',
 		/\.def-cc-dictation-wave span\s*\{[^}]*background:\s*var\(--def-cc-primary\)/.test(CC_CSS) &&
 			/\.def-cc-dictation-wave span\s*\{[^}]*transition:\s*none/.test(reducedBlocks(CC_CSS)));
-	check('look — the console\'s wave bars are its own recording red; under reduced motion they have no transition',
-		/\.dictation-wave span\s*\{[^}]*background:\s*var\(--banner-error-text\)/.test(SA_CSS) &&
-			/\.dictation-wave span\s*\{[^}]*transition:\s*none/.test(reducedBlocks(SA_CSS)));
-	const micMarkup = extract.phpToHtml(extract.element(extract.templateSource(), 'button', l => l.includes('id="micBtn"'), 'micBtn'), 'micBtn');
-	check('look — the console\'s mic carries a stop square, and the box a wave, in the shipped markup',
-		/class="mic-stop"/.test(micMarkup) && /id="dictationWave"/.test(extract.templateSource()), micMarkup.slice(0, 200));
 
 	console.log('harness-dictation: ' + pass + ' passed, ' + fail + ' failed');
 	console.log(results.join('\n'));
