@@ -20,7 +20,7 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - name: Run tests
         run: composer test
-      # The jsdom harnesses run the SHIPPED console/widget JS, so they gate every
+      # The jsdom harnesses run the SHIPPED widget JS, so they gate every
       # PR from here — once per matrix run is enough (they do not touch PHP).
       - uses: actions/setup-node@v4
         if: matrix.php-version == '8.2'
