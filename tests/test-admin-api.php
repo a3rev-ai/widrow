@@ -1414,7 +1414,6 @@ $write = function ( $key, $value ) use ( $sa ) {
 
 // Unset reads as what the site actually does, not blank.
 foreach ( array(
-	'widrow_ai_logo_show_staff_ai'      => '1',
 	'widrow_ai_logo_show_customer_chat' => '1',
 	'widrow_ai_chat_show_floating'      => '1',
 	'widrow_ai_chat_ai_notice'          => '0',
@@ -1423,9 +1422,10 @@ foreach ( array(
 ) as $key => $unset ) {
 	assert_equals( $unset, $read( $key )->get_data()['data']['value'], "unset $key reads as $unset" );
 }
-foreach ( array( 'widrow_ai_app_icon_id', 'widrow_ai_chat_button_icon_id', 'widrow_ai_chat_loading_mark_id', 'widrow_ai_chat_privacy_url' ) as $key ) {
+foreach ( array( 'widrow_ai_chat_button_icon_id', 'widrow_ai_chat_loading_mark_id', 'widrow_ai_chat_privacy_url' ) as $key ) {
 	assert_equals( 200, $read( $key )->get_status(), "$key is readable" );
 }
+assert_equals( array( 400, 400 ), array( $read( 'widrow_ai_logo_show_staff_ai' )->get_status(), $read( 'widrow_ai_app_icon_id' )->get_status() ), 'the Staff AI logo tick and the Web App Icon are not offered' );
 
 // A value the save would quietly change is refused, so the assistant can't report one it didn't store.
 assert_equals( 200, $write( 'widrow_ai_logo_max_height', '60' ), 'logo height in range saves' );
@@ -1435,10 +1435,10 @@ foreach ( array( 'tall', '60.5', ' 60', '+60', '6e1', '0060' ) as $bad ) {
 	assert_equals( 400, $write( 'widrow_ai_logo_max_height', $bad ), "logo height refuses '$bad'" );
 }
 // A file name must not read as 0, which clears the image and reports success.
-update_option( 'widrow_ai_app_icon_id', 7 );
-assert_equals( 400, $write( 'widrow_ai_app_icon_id', 'logo.png' ), 'an image ID must be a number' );
-assert_equals( 7, get_option( 'widrow_ai_app_icon_id' ), 'a refused image ID leaves the saved one' );
-assert_equals( 200, $write( 'widrow_ai_app_icon_id', '' ), 'an image can still be cleared' );
+update_option( 'widrow_ai_chat_button_icon_id', 7 );
+assert_equals( 400, $write( 'widrow_ai_chat_button_icon_id', 'logo.png' ), 'an image ID must be a number' );
+assert_equals( 7, get_option( 'widrow_ai_chat_button_icon_id' ), 'a refused image ID leaves the saved one' );
+assert_equals( 200, $write( 'widrow_ai_chat_button_icon_id', '' ), 'an image can still be cleared' );
 assert_equals( 200, $write( 'widrow_ai_chat_button_position', 'left' ), 'button position takes left' );
 assert_equals( 400, $write( 'widrow_ai_chat_button_position', 'top' ), 'button position refuses anything else' );
 assert_equals( 200, $write( 'widrow_ai_chat_privacy_url', '/terms/' ), 'legal link takes a path' );

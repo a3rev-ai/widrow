@@ -122,7 +122,7 @@ $first_tab = 'branding';
 						</button>
 					</p>
 					<p class="description">
-						<?php esc_html_e( 'Upload a logo for your Digital Employees. Used in Staff AI and Customer Chat headers.', 'widrow-ai' ); ?>
+						<?php esc_html_e( 'Upload a logo for your Digital Employees. Used in Customer Chat headers.', 'widrow-ai' ); ?>
 					</p>
 				</div>
 			</div>
@@ -142,19 +142,6 @@ $first_tab = 'branding';
 			</div>
 
 			<h3><?php esc_html_e( 'Logo Visibility', 'widrow-ai' ); ?></h3>
-
-			<div class="widrow-ai-field widrow-ai-checkbox-field">
-				<label>
-					<input
-						type="checkbox"
-						id="widrow_ai_logo_show_staff_ai"
-						data-setting="widrow_ai_logo_show_staff_ai"
-						value="1"
-						<?php checked( $branding['logo_show_staff_ai'] ); ?>
-					/>
-					<?php esc_html_e( 'Show logo in Staff AI chat header', 'widrow-ai' ); ?>
-				</label>
-			</div>
 
 			<div class="widrow-ai-field widrow-ai-checkbox-field">
 				<label>
@@ -241,38 +228,6 @@ $first_tab = 'branding';
 				</div>
 				<p class="description">
 					<?php esc_html_e( 'Optional tall-format banner used on mobile (≤480px wide). Recommended aspect: ~2.7:1 (e.g. 860×320px). Mobile collapses the panel to ~full screen width, where the wide desktop banner becomes a thin sliver — this taller variant gives mobile visitors more visual impact. If left empty, the desktop banner is used at all viewports.', 'widrow-ai' ); ?>
-				</p>
-			</div>
-		</div>
-
-		<div class="widrow-ai-section">
-			<h3><?php esc_html_e( 'Web App Icon', 'widrow-ai' ); ?></h3>
-			<hr />
-
-			<div class="widrow-ai-field">
-				<label><?php esc_html_e( 'App Icon', 'widrow-ai' ); ?></label>
-				<div class="widrow-ai-image-upload" id="widrow-ai-app-icon-upload">
-					<?php if ( $branding['app_icon_url'] ) : ?>
-						<div class="widrow-ai-image-preview" id="widrow-ai-app-icon-preview">
-							<img src="<?php echo esc_url( $branding['app_icon_url'] ); ?>" alt="" style="max-width: 128px; max-height: 128px; border-radius: 16px;" />
-						</div>
-					<?php else : ?>
-						<div class="widrow-ai-image-preview" id="widrow-ai-app-icon-preview" style="display: none;">
-							<img src="" alt="" style="max-width: 128px; max-height: 128px; border-radius: 16px;" />
-						</div>
-					<?php endif; ?>
-					<input type="hidden" id="widrow_ai_app_icon_id" data-setting="widrow_ai_app_icon_id" value="<?php echo esc_attr( $branding['app_icon_id'] ); ?>" />
-					<div class="widrow-ai-image-buttons">
-						<button type="button" class="button" id="widrow-ai-select-app-icon">
-							<?php esc_html_e( 'Select Icon', 'widrow-ai' ); ?>
-						</button>
-						<button type="button" class="button" id="widrow-ai-remove-app-icon" style="<?php echo $branding['app_icon_id'] ? '' : 'display: none;'; ?>">
-							<?php esc_html_e( 'Remove Icon', 'widrow-ai' ); ?>
-						</button>
-					</div>
-				</div>
-				<p class="description">
-					<?php esc_html_e( 'The icon for the Staff AI app. Upload a square PNG at least 512×512px, opaque and full-bleed with no rounded corners — the phone rounds it for you. If not set, your logo is used, then your site icon, then the Widrow AI icon. After changing it, remove the app from your phone and add it again: phones cache the icon.', 'widrow-ai' ); ?>
 				</p>
 			</div>
 		</div>

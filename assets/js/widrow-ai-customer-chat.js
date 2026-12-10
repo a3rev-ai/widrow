@@ -1821,7 +1821,7 @@
 
 	// ─── 6. MESSAGE ENGINE ─────────────────────────────────────────
 
-	// KEEP IN SYNC: widrow-ai-customer-chat.js, staff-ai.js, setup-assistant-drawer.js
+	// KEEP IN SYNC: widrow-ai-customer-chat.js, setup-assistant-drawer.js, and the Tenant Portal's Staff AI console
 	function classifySuggestionOutcome(sentText, suggestion) {
 		if (!suggestion) return { outcome: null, score: null };
 		var normalize = function(s) {

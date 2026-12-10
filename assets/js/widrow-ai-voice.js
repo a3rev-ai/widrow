@@ -3,8 +3,8 @@
  * silence detection so a pause sends), the recording as base64 for the chat request
  * (DEF transcribes it on the stream — one round trip), and the readback (the
  * employee's own voice arriving as `speech` frames on that stream, or the device
- * voice from the reply's text). The Staff-AI console consumes it now; Customer Chat
- * consumes the same object when its employee's Voice switch is on.
+ * voice from the reply's text). Customer Chat consumes it when its employee's Voice
+ * switch is on; the Tenant Portal's Staff AI console keeps its own copy.
  */
 window.DefVoice = (function () {
 	'use strict';
