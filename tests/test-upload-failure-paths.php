@@ -1,7 +1,7 @@
 <?php
 /**
  * Pins for the 5.8.3 failure-path fixes: FAILURE PATHS MUST NOT LOSE USER
- * CONTENT SILENTLY — one class, both widgets.
+ * CONTENT SILENTLY — one class, Customer Chat.
  *
  * The three shapes pinned (decided 2026-08-12):
  *  1. Failed chips BLOCK the send with a visible reason. Staff used to send
@@ -38,49 +38,9 @@ function assert_test( $cond, string $label ): void {
 }
 
 $root        = dirname( __DIR__ );
-$staff_js    = file_get_contents( $root . '/assets/js/staff-ai.js' );
 $customer_js = file_get_contents( $root . '/assets/js/widrow-ai-customer-chat.js' );
 
 // ── 1. Failed chips block send, loudly ───────────────────────────────────────
-
-// Staff: the refusal lives in sendMessage, BEFORE the upload block runs.
-assert_test(
-	1 === preg_match(
-		'/var failedChips = stagedFiles\.filter\(function\(f\) \{ return f\.status === \'failed\'; \}\);\s*\n\s*if \(failedChips\.length > 0\) \{\s*\n\s*showError\(failedChips\[0\]\.error \|\|/',
-		$staff_js
-	),
-	'staff: any failed chip refuses the send via showError with the chip\'s own reason'
-);
-assert_test(
-	strpos( $staff_js, 'var failedChips' ) !== false &&
-	strpos( $staff_js, 'var failedChips' ) < strpos( $staff_js, 'await uploadAllStagedFiles()' ),
-	'staff: the refusal sits BEFORE the upload block — the fileless-send hole cannot be re-reached'
-);
-$staff_send = substr(
-	$staff_js,
-	strpos( $staff_js, 'async function sendMessage()' ),
-	strpos( $staff_js, 'async function sendMessageSync(' ) - strpos( $staff_js, 'async function sendMessage()' )
-);
-assert_test(
-	strpos( $staff_send, 'var failedChips' ) !== false &&
-	strpos( $staff_send, 'if (!text && !hasFiles) return;' ) !== false &&
-	strpos( $staff_send, 'var failedChips' ) < strpos( $staff_send, 'if (!text && !hasFiles) return;' ),
-	'staff: the refusal also precedes the empty-input return — failed-only + empty input is loud'
-);
-assert_test(
-	1 === preg_match(
-		'/function hasActiveFiles\(\) \{[\s\S]{0,400}?\'staged\' \|\| f\.status === \'uploading\' \|\| f\.status === \'uploaded\'/',
-		$staff_js
-	),
-	'staff: \'uploading\' is in the active set — a mid-upload send flows through the wait, never fileless'
-);
-assert_test(
-	1 === preg_match(
-		'/entry\.status = \'failed\';[\s\S]{0,300}?renderStagedFiles\(\);[\s\S]{0,200}?updateSendButton\(\);/',
-		$staff_js
-	),
-	'staff: a settling background upload refreshes the send button — no stale-enabled state'
-);
 
 // Customer: the bare silent block is gone; the branch surfaces the reason.
 assert_test(

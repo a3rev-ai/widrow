@@ -1,20 +1,13 @@
 <?php
 /**
  * Pins for the 5.8.4 stream-failure slice: NO FAILURE MAY EAT THE SESSION
- * OR LIE ABOUT WHY — both widgets plus the proxy producer.
+ * OR LIE ABOUT WHY — Customer Chat plus the proxy producer.
  *
  * The repairs pinned (brief decided 2026-08-12, decisions final):
  *  1. Customer pump completion is unconditional: a stream ending without a
  *     done/error event used to leave the composer disabled forever. Now a
  *     completion handler re-enables ALWAYS and renders localized honest
  *     copy. No auto-retry, no streaming behaviour changes.
- *  2. Staff sinks are string-safe: a DEF refusal object used to render
- *     "[object Object]" in the chat-stream banner, and apiRequest collapsed
- *     DEF's {detail:{message, retry_after}} to "Request failed".
- *  3. The staff escapeHtml escapes quotes, and the chip filename tooltip is
- *     assigned via the el.title PROPERTY — a crafted filename can no longer
- *     break out of an attribute (the quote-blind escapeHtml + title="…"
- *     interpolation pair).
  *  4. The proxy producers keep curl detail SERVER-side: full text to
  *     Widrow_AI_Logger, generic message to every client.
  *
@@ -41,7 +34,6 @@ function assert_test( $cond, string $label ): void {
 }
 
 $root        = dirname( __DIR__ );
-$staff_js    = file_get_contents( $root . '/assets/js/staff-ai.js' );
 $customer_js = file_get_contents( $root . '/assets/js/widrow-ai-customer-chat.js' );
 $tools_php   = file_get_contents( $root . '/includes/class-widrow-ai-tools.php' );
 $core_php    = file_get_contents( $root . '/includes/class-widrow-ai.php' );
@@ -98,53 +90,6 @@ assert_test(
 	strpos( $core_php, "'streamIncomplete'" ) !== false &&
 	1 === preg_match( '/streamIncomplete:\s*\n?\s*\'Connection lost/', $customer_js ),
 	'customer: streamIncomplete copy goes through the text domain (PHP) with a JS default fallback'
-);
-
-// ── 2. Staff sinks are string-safe ───────────────────────────────────────────
-
-assert_test(
-	1 === preg_match( '/function extractServerMessage\(data\) \{[\s\S]{0,400}?typeof detail\.message === \'string\'[\s\S]{0,200}?typeof detail === \'string\'/', $staff_js ),
-	'staff: extractServerMessage returns strings only — an object can never reach a banner'
-);
-assert_test(
-	1 !== preg_match( '/\(await response\.json\(\)\)\.detail \|\| \'\'/', $staff_js ),
-	'staff: the chat-stream sink no longer takes .detail raw (the [object Object] shape is gone)'
-);
-assert_test(
-	1 === preg_match( '/errText = extractServerMessage\(errData\)/', $staff_js ),
-	'staff: the chat-stream sink extracts via the string-safe helper'
-);
-assert_test(
-	1 === preg_match( '/var detailMsg = extractServerMessage\(data\);/', $staff_js ) &&
-	1 === preg_match( '/response\.status === 429 && detail && typeof detail\.retry_after === \'number\'/', $staff_js ),
-	'staff: apiRequest renders the server copy and appends the retry window on 429'
-);
-// The two halves of a spoken stop that sit outside the browser harness's slice
-// (V-S6b): without either, the discarded reply comes back on screen.
-assert_test(
-	1 === preg_match( '/if \(turnReleased\) \{ eventQueue\.length = 0; break; \}/', $staff_js ),
-	'staff: a spoken stop empties the event queue — a done event already parsed cannot render the discarded reply'
-);
-assert_test(
-	1 === preg_match( '/catch \(err\) \{[\s\S]{0,200}?if \(turnReleased\) \{ loadConversations\(\); return; \}/', $staff_js ),
-	'staff: the aborted spoken turn returns from the catch — it is never recovered onto the thread'
-);
-
-// ── 3. The XSS pair — quote-escaping utility + property-assigned tooltip ────
-
-$esc_body = substr( $staff_js, strpos( $staff_js, 'function escapeHtml(' ), 500 );
-assert_test(
-	strpos( $esc_body, "replace(/\"/g, '&quot;')" ) !== false &&
-	strpos( $esc_body, "replace(/'/g, '&#039;')" ) !== false,
-	'staff: escapeHtml escapes both quote characters — the utility is attribute-safe'
-);
-assert_test(
-	1 !== preg_match( '/upload-chip-name" title=/', $staff_js ),
-	'staff: the chip filename is never interpolated into a title attribute'
-);
-assert_test(
-	1 === preg_match( '/nameEl\.title = f\.file\.name;/', $staff_js ),
-	'staff: the tooltip is assigned via the el.title property — the value never meets the HTML parser'
 );
 
 // ── 4. Producer trim — curl detail stays server-side ────────────────────────

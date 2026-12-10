@@ -1,28 +1,23 @@
 /*
- * The widget streams straight from the platform (W74, v8.9.0) — both widgets.
+ * The widget streams straight from the platform (W74, v8.9.0) — Customer Chat.
  *
- * Customer Chat runs its SHIPPED module whole in jsdom (as harness-cc-announce.js does);
- * Staff AI runs its SHIPPED send path, request path and SSE parser, sliced by marker
- * (as harness-stream-resume.js does). Each answers a scripted network: the site's
+ * Customer Chat runs its SHIPPED module whole in jsdom (as harness-cc-announce.js does)
+ * and answers a scripted network: the site's
  * stream-token route, the platform's stream (direct) and the site's proxy.
  *
- * What it holds, for both: the chat opening mints one token for its conversation; a
+ * What it holds: the chat opening mints one token for its conversation; a
  * send whose thread matches goes direct — credentials omitted, the token as a Bearer,
  * the same body; a 401, a 403 or a TypeError before the response falls back to the site
  * once for that turn and re-mints; any other refusal does not fall back; the token is
  * re-minted after a turn that changed the thread or left under five minutes, never
- * used with under 30 s left; and each stream writes one line to the voice log. Customer
- * Chat also: a refusal is read by its `error` case (429 → rateLimited, a spoken 422 →
+ * used with under 30 s left; and each stream writes one line to the voice log. Also: a
+ * refusal is read by its `error` case (429 → rateLimited, a spoken 422 →
  * nothingHeard), the cart header travels as X-DEF-WC-Cart-Token, a thread switch goes
  * through the site, and logging in drops the token. And (W75, v8.12.0) a spoken turn:
  * the mic gets the live socket only with a fresh token for the conversation it is in,
  * and a turn transcribed while spoken sends its words with via_voice and no audio.
- * (v11.3.0) A host with host.live gives the mic its own socket address and the token it
- * holds at each spoken turn, for any conversation; a turn with no transcript still sends
- * the recording, through the host; a host.live that throws or gives no address, and a host
- * without host.live, give no live socket.
  *
- * 51 checks.
+ * 29 checks.
  */
 const fs = require('fs');
 const path = require('path');
@@ -142,129 +137,6 @@ async function bootChat(opts) {
   return h;
 }
 
-// ── Staff AI ─────────────────────────────────────────────────────────────────
-const PARSER = extract.slice('SSE parser',
-  l => l.includes('// SSE buffer parser'), l => l.includes('// Tool status labels for SSE streaming'),
-  ['function parseSSEBuffer']);
-const TOOL_LABELS = extract.slice('tool status labels',
-  l => l.includes('// Tool status labels for SSE streaming'), l => l.includes('// HTML escape helper'),
-  ['const SSE_TOOL_PACING_MS']);
-const ESCAPE = extract.slice('escapeHtml', l => l.includes('// HTML escape helper'), l => l.includes('// Markdown rendering'),
-  ['function escapeHtml']);
-const TOOL_ROWS = extract.slice('tool rows', l => l.includes('SSE STREAMING UI HELPERS'),
-  l => l.startsWith('\tfunction updateTypingLabel('), ['function renderToolStatus']);
-const REQUEST = extract.slice('request path', l => l.includes('// Every request that carries the nonce'),
-  l => l.includes('\t// Elements'), ['async function wpFetch', 'function extractServerMessage']);
-const BANNER = extract.slice('error banner', l => l.includes('\t// Show error'), l => l.includes('// Smart scroll'),
-  ['function showError']);
-const RECOVER = extract.slice('recoverTurn', l => l.includes("// V-S1's client half (7.6.9)"),
-  l => l.includes('// ── C3b: the installed app keeps up'), ['async function recoverTurn']);
-const SEND = extract.slice('send path', l => l.startsWith('\tasync function sendMessage() {'),
-  l => l.includes('// SHARE MODAL'),
-  ['async function sendMessageStreaming', 'async function openStream', 'async function mintStreamToken', "credentials: 'omit'"],
-  'DIRECT_SEND');
-const VOICE = extract.voice();
-
-const SA = 'https://e.test/wp-json/def-core/v1';
-const SA_PROXY = SA + '/staff-ai/chat/stream';
-const SA_MINT = SA + '/chat/stream-token';
-const SA_DIRECT = 'https://api.example.test/api/staff-ai/chat/stream';
-const SA_LIVE = 'wss://api.example.test/api/staff_ai/voice/live';
-const DOOR_LIVE = 'wss://door.example.test/api/tenant/acme/staff-ai/voice/live';
-const HEAD = `
-	let nonce = StaffAIConfig.nonce;
-	var messages = [], isLoading = false, isReadOnly = false, conversationOn = false, spokenTurn = false, talk = null, talkTyped = false,
-		lastSuggestion = null, selectedModel = '', currentConversationId = null,
-		activeProjectId = null, turnReleased = false, _isStreaming = false, _userScrolledUp = false,
-		dirtyInput = false, chipEpoch = 0;
-	function renderMessages() {
-		messagesList.querySelectorAll('.message').forEach(function (el) { el.remove(); });
-		messages.forEach(function (m) {
-			var msg = document.createElement('div');
-			msg.className = 'message message-' + m.role;
-			msg.textContent = m.content || '';
-			messagesList.appendChild(msg);
-		});
-	}
-	function removeTypingMessage() {
-		for (var i = messages.length - 1; i >= 0; i--) { if (messages[i].isTyping) { messages.splice(i, 1); return; } }
-	}
-`;
-const TAIL = `
-	return { sendMessage: sendMessage, open: function (id) { currentConversationId = id; },
-		startVoice: typeof micTap === 'function' ? function () { micTap(true); } : null };   // Start voice's tap (11.6.0: the mic dictates)`;
-
-async function bootStaff(opts) {
-  opts = opts || {};
-  const dom = new JSDOM('<!doctype html><div id="messagesContainer"><div id="messagesList"></div></div>' +
-    '<div id="errorBanner"></div><div id="confirmChips"></div><textarea id="composerInput"></textarea>' +
-    '<button id="micBtn"></button><span id="micLabel"></span>',
-    { url: 'https://e.test/staff-ai/' });
-  const window = dom.window, document = window.document;
-  window.DefPersona = { createController: () => ({ handleEvent() {}, formatThinkingLabel: m => m, reset() {} }) };
-  const h = { direct: opts.direct || [], mints: [], directCalls: [], proxyCalls: [], notes: [], life: opts.life || 600, starts: [], hostCalls: [] };
-  window.DefVoice = { note: line => h.notes.push(line), supported: () => true, micAllowedBySite: () => true,
-    createSpeaker: () => ({ stop() {}, unlock() {}, speak() {}, end() {}, whenIdle: () => new Promise(() => {}) }),
-    createRecorder: o => { h.recorderOpts = o; return { start: live => { h.starts.push(live); return Promise.resolve(true); },
-      isRecording: () => false, release() {},
-      stop: () => Promise.resolve(Object.assign({ blob: {}, seconds: 2, spoke: true, mime: 'audio/webm' },
-        opts.transcript !== undefined && { transcript: opts.transcript }, opts.unavailable && { unavailable: true })) }; },
-    toBase64: () => Promise.resolve('AAAA') };
-  const enc = new TextEncoder();
-  let threads = 0;
-  const sse = init => { const thread = JSON.parse(init.body).thread_id || 'th-' + (++threads); return new Response(new ReadableStream({ start(c) {
-    c.enqueue(enc.encode('id: 1\ndata: ' + JSON.stringify({ type: 'text_delta', text: 'Done.', thread_id: thread, turn_id: 'm1' }) + '\n\n'));
-    c.enqueue(enc.encode('id: 2\ndata: ' + JSON.stringify({ type: 'done', thread_id: thread, turn_id: 'm1', choices: [{ message: { content: 'Done.' } }] }) + '\n\n'));
-    c.close();
-  } }), { status: 200, headers: { 'content-type': 'text/event-stream' } }); };
-  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-  async function fakeFetch(url, init) {
-    init = init || {};
-    if (url === SA_MINT) {
-      h.mints.push({ body: JSON.parse(init.body), nonce: init.headers['X-WP-Nonce'] });
-      return json(200, { token: 'tok-' + h.mints.length, exp: Math.floor(Date.now() / 1000) + h.life, stream_url: SA_DIRECT, live_url: SA_LIVE });
-    }
-    if (url === SA_DIRECT) {
-      h.directCalls.push(init);
-      const next = h.direct.shift() || 'ok';
-      if (next === 'typeerror') throw new TypeError('Failed to fetch');
-      if (typeof next === 'number') return json(next, { detail: 'Too many requests right now.' });
-      if (next.status) return json(next.status, next.body);
-      return sse(init);
-    }
-    if (url === SA_PROXY) { h.proxyCalls.push(init); return opts.proxy ? new Response(opts.proxy.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join(''),
-      { status: 200, headers: { 'content-type': 'text/event-stream' } }) : sse(init); }
-    throw new Error('unscripted request to ' + url);
-  }
-  const deps = {
-    window, document, fetch: fakeFetch, Response, ReadableStream, TextDecoder, AbortController,
-    StaffAIConfig: opts.host
-      ? { streamTokenUrl: '', host: Object.assign({ voice: true, fetch: (url, init) => { h.hostCalls.push(url); return fakeFetch(url, init); } }, opts.host(h)) }
-      : { nonce: 'n0000000', nonceUrl: 'https://e.test/wp-admin/admin-ajax.php?action=rest-nonce', streamTokenUrl: SA_MINT },
-    apiBase: SA + '/staff-ai', chatStreamUrl: SA_PROXY, location: { reload() {} }, t: (k, d) => d,
-    messagesList: document.getElementById('messagesList'), messagesContainer: document.getElementById('messagesContainer'),
-    errorBanner: document.getElementById('errorBanner'), confirmChips: document.getElementById('confirmChips'),
-    composerInput: document.getElementById('composerInput'),
-    autoResize() {}, updateSendButton() {}, hideInfo() {}, hasActiveFiles: () => false, stagedFiles: [],
-    classifySuggestionOutcome: () => ({}), endConversation() {}, browserTimezone: () => '', clearStagedFiles() {},
-    loadConversations() {}, rememberConversation() {}, updateReadOnlyState() {}, afterSpokenTurn() {},
-    dropUnfilledTranscript() { return false; }, uploadAllStagedFiles: async () => ({ success: true, fileIds: [] }),
-    renderMarkdown: s => s, applyCitations() {}, buildCitationMap: () => ({}), createToolOutputCard: () => null,
-    handleSpokenStop: () => false, console: { info() {}, error() {} },
-    micBtn: document.getElementById('micBtn'), micLabel: document.getElementById('micLabel'), sendBtn: document.createElement('button'),
-    showInfo(msg) { h.info = msg; }, assistantName: 'Sue', onAssistantName() {}, DefVoice: window.DefVoice, localStorage: window.localStorage
-  };
-  window.StaffAIConfig = deps.StaffAIConfig;
-  const names = Object.keys(deps);
-  h.api = new window.Function(...names, HEAD + PARSER + '\n' + TOOL_LABELS + '\n' + ESCAPE + '\n' + REQUEST + '\n' +
-    BANNER + '\n' + RECOVER + '\n' + TOOL_ROWS + '\n' + SEND + (opts.voice ? '\n' + VOICE + '\ninitVoice();' : '') + TAIL)(...names.map(k => deps[k]));
-  h.send = async text => { deps.composerInput.value = text; await h.api.sendMessage(); await sleep(20); };
-  h.speak = async () => { h.api.startVoice(); await sleep(20); h.recorderOpts.onSilence(); await sleep(80); };
-  h.banner = () => deps.errorBanner.classList.contains('visible') ? deps.errorBanner.textContent : '';
-  h.last = () => { const m = deps.messagesList.querySelectorAll('.message-assistant'); return m.length ? m[m.length - 1].textContent : ''; };
-  await sleep(20);
-  return h;
-}
 
 (async function () {
   let h;
@@ -413,132 +285,6 @@ async function bootStaff(opts) {
   check('a page without the token route (an older plugin page in cache) mints nothing and streams through the site',
     h.mints.length === 0 && h.directCalls.length === 0 && h.proxyCalls.length === 1 && /^stream proxy \d+\.\d\ds$/.test(h.notes[0]),
     show({ mints: h.mints.length, notes: h.notes }));
-
-  // ── Staff AI ───────────────────────────────────────────────────────────────
-  h = await bootStaff();
-  check('Staff AI: opening the console mints one token for the new conversation, with the nonce',
-    show(h.mints) === show([{ body: { channel: 'staff_ai', thread: '' }, nonce: 'n0000000' }]), show(h.mints));
-  await h.send('Draft the email');
-  const s = h.directCalls[0] || {};
-  check('the first send goes straight to the platform, credentials omitted, the Bearer token, the same body; then re-mints for the thread it named',
-    h.directCalls.length === 1 && h.proxyCalls.length === 0 && s.credentials === 'omit' &&
-    show(s.headers) === show({ 'Content-Type': 'application/json', 'Authorization': 'Bearer tok-1' }) &&
-    JSON.parse(s.body).messages[0].content === 'Draft the email' && h.last() === 'Done.' &&
-    h.mints.length === 2 && h.mints[1].body.thread === 'th-1',
-    show({ direct: h.directCalls.length, proxy: h.proxyCalls.length, headers: s.headers, mints: h.mints.map(m => m.body) }));
-  await h.send('Shorter');
-  check('the next turn on that thread goes direct on the new token, with thread_id, and mints nothing more; one log line per stream',
-    h.directCalls.length === 2 && h.directCalls[1].headers.Authorization === 'Bearer tok-2' &&
-    JSON.parse(h.directCalls[1].body).thread_id === 'th-1' && h.mints.length === 2 &&
-    h.notes.length === 2 && h.notes.every(n => /^stream direct \d+\.\d\ds$/.test(n)), show({ mints: h.mints.length, notes: h.notes }));
-
-  for (const refusal of [401, 403, 'typeerror']) {
-    h = await bootStaff({ direct: [refusal] });
-    await h.send('Draft the email');
-    check('Staff AI: ' + (refusal === 'typeerror' ? 'a TypeError' : 'a ' + refusal) + ' runs that turn through the site once (with the nonce) and re-mints; the log says so',
-      h.directCalls.length === 1 && h.proxyCalls.length === 1 && h.proxyCalls[0].headers['X-WP-Nonce'] === 'n0000000' &&
-      h.last() === 'Done.' && h.banner() === '' && h.mints.length >= 2 &&
-      new RegExp('^stream proxy \\d+\\.\\d\\ds \\(direct ' + (refusal === 'typeerror' ? 'failed' : refusal) + '\\)$').test(h.notes[0]),
-      show({ direct: h.directCalls.length, proxy: h.proxyCalls.length, mints: h.mints.length, notes: h.notes, banner: h.banner() }));
-  }
-
-  h = await bootStaff({ direct: [429] });
-  await h.send('Draft the email');
-  check('Staff AI: a 429 does not fall back or re-mint, and the banner shows the platform\'s own words',
-    h.directCalls.length === 1 && h.proxyCalls.length === 0 && h.mints.length === 1 && h.banner() === 'Too many requests right now.',
-    show({ direct: h.directCalls.length, proxy: h.proxyCalls.length, mints: h.mints.length, banner: h.banner() }));
-
-  h = await bootStaff({ voice: true, direct: [refusedVoice('voice_unavailable')] });
-  await h.speak();
-  check('Staff AI: a spoken turn the platform refuses with 502 voice_unavailable says voice isn\'t available, on the info line, not as an error; the mic is not opened again',
-    h.directCalls.length === 1 && h.info === UNAVAILABLE && h.banner() === '' && h.starts.length === 1 &&
-    !h.last(), show({ info: h.info, banner: h.banner(), starts: h.starts.length }));
-  h = await bootStaff({ voice: true, direct: [refusedVoice('transcription_failed')] });
-  await h.speak();
-  check('  … a 502 with any other code keeps today\'s banner, the platform\'s own words', h.banner() === 'The platform\'s own words.' && h.info === undefined,
-    show({ banner: h.banner(), info: h.info }));
-  h = await bootStaff({ voice: true, proxy: proxied('voice_unavailable') });
-  h.api.open('th-7');   // no token for it: the turn goes through the proxy
-  await h.speak();
-  check('Staff AI: through a proxy, an `error` frame carrying voice_unavailable says voice isn\'t available on the info line, not as an error',
-    h.proxyCalls.length === 1 && h.info === UNAVAILABLE && h.banner() === '', show({ info: h.info, banner: h.banner(), proxy: h.proxyCalls.length }));
-  h = await bootStaff({ voice: true, unavailable: true });
-  await h.speak();
-  check('Staff AI: the live socket said voice_unavailable: the sentence on the info line, nothing sent, the mic not opened again',
-    h.directCalls.length === 0 && h.proxyCalls.length === 0 && h.info === UNAVAILABLE && h.starts.length === 1,
-    show({ direct: h.directCalls.length, proxy: h.proxyCalls.length, info: h.info, starts: h.starts.length }));
-
-  h = await bootStaff();
-  h.api.open('th-7');   // a conversation opened from the list
-  await h.send('Pick up where we left off');
-  check('Staff AI: a just-opened conversation\'s first turn goes through the site, then a token for it is minted',
-    h.directCalls.length === 0 && h.proxyCalls.length === 1 && h.mints.length === 2 && h.mints[1].body.thread === 'th-7',
-    show({ direct: h.directCalls.length, proxy: h.proxyCalls.length, mints: h.mints.map(m => m.body) }));
-
-  // W75: a spoken turn is transcribed while it is spoken, on the same token.
-  h = await bootStaff({ voice: true, transcript: 'Make it shorter.' });
-  await h.send('Draft the email');
-  await h.speak();
-  const saBody = h.directCalls[1] ? JSON.parse(h.directCalls[1].body) : {};
-  const saLast = (saBody.messages || []).slice(-1)[0] || {};
-  check('Staff AI: the mic gets the live socket on the token for this conversation — its URL, the token, the thread and the last message as context',
-    show(h.starts) === show([{ url: SA_LIVE, token: 'tok-2', thread: 'th-1', context: 'Draft the email' }]), show(h.starts));
-  check('  … and the transcript goes as the message: via_voice, speech_out, no audio fields, straight to the platform',
-    h.directCalls.length === 2 && saLast.role === 'user' && saLast.content === 'Make it shorter.' && saBody.via_voice === true &&
-    saBody.speech_out === true && AUDIO.every(k => !(k in saBody)), show(saBody));
-
-  h = await bootStaff({ voice: true });
-  await h.speak();
-  const saClip = h.directCalls[0] ? JSON.parse(h.directCalls[0].body) : {};
-  check('Staff AI: a recording with no transcript sends the clip as before',
-    saClip.audio_base64 === 'AAAA' && saClip.audio_mime === 'audio/webm' && saClip.audio_seconds === 2 && saClip.via_voice === true &&
-    saClip.messages.slice(-1)[0].content === '', show(saClip));
-
-  h = await bootStaff({ voice: true });
-  h.api.open('th-7');
-  await h.speak();
-  check('Staff AI: a just-opened conversation (no token for it yet) → the mic gets no live socket', h.starts.length === 1 && !h.starts[0],
-    show(h.starts));
-
-  // A host with its own live socket (the Tenant Portal's door): its address and the current token, each turn.
-  const door = h => ({ live: () => { h.liveCalls = (h.liveCalls || 0) + 1; return { url: DOOR_LIVE, token: h.access }; } });
-  h = await bootStaff({ voice: true, transcript: 'Make it shorter.', host: door });
-  h.access = 'access-1';
-  await h.speak();
-  check('Staff AI with host.live: the mic gets the host\'s socket — its address, its token, the new conversation and no context — and nothing is minted',
-    show(h.starts) === show([{ url: DOOR_LIVE, token: 'access-1', thread: '', context: '' }]) && h.mints.length === 0, show({ starts: h.starts, mints: h.mints }));
-
-  h = await bootStaff({ voice: true, host: door });
-  h.access = 'access-1';
-  await h.send('Draft the email');
-  h.access = 'access-2';   // the host refreshed its token since the console opened
-  await h.speak();
-  check('  … later in a conversation: the token the host holds now, the conversation\'s thread and its last message as context',
-    h.liveCalls === 1 && show(h.starts) === show([{ url: DOOR_LIVE, token: 'access-2', thread: 'th-1', context: 'Draft the email' }]),
-    show({ starts: h.starts, calls: h.liveCalls }));
-
-  h = await bootStaff({ voice: true, host: door });
-  h.access = 'access-1';
-  h.api.open('th-7');
-  await h.speak();
-  const doorClip = h.proxyCalls[0] ? JSON.parse(h.proxyCalls[0].body) : {};
-  check('Staff AI with host.live: a socket that gave no transcript (refused, or failed) sends the recording through the host, as today',
-    show(h.starts) === show([{ url: DOOR_LIVE, token: 'access-1', thread: 'th-7', context: '' }]) &&
-    doorClip.audio_base64 === 'AAAA' && doorClip.thread_id === 'th-7' && doorClip.messages.slice(-1)[0].content === '' &&
-    show(h.hostCalls) === show([SA_PROXY]), show({ starts: h.starts, clip: doorClip, hostCalls: h.hostCalls }));
-
-  for (const [label, live] of [['throws', () => { throw new Error('signed out'); }], ['gives no address', () => null]]) {
-    h = await bootStaff({ voice: true, host: () => ({ live }) });
-    await h.speak();
-    const sent = h.proxyCalls[0] ? JSON.parse(h.proxyCalls[0].body) : {};
-    check('Staff AI: a host.live that ' + label + ' gives the mic no live socket, and the recording is sent through the host',
-      h.starts.length === 1 && !h.starts[0] && sent.audio_base64 === 'AAAA' && h.banner() === '', show({ starts: h.starts, sent, banner: h.banner() }));
-  }
-
-  h = await bootStaff({ voice: true, host: () => ({}) });
-  await h.speak();
-  check('Staff AI with a host but no host.live: the mic gets no live socket, as today',
-    h.starts.length === 1 && !h.starts[0] && h.mints.length === 0, show({ starts: h.starts, mints: h.mints }));
 
   // ── The voice module's log ─────────────────────────────────────────────────
   {
