@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 12.0.0
+Stable tag: 12.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,9 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 12.0.1 - 2026-12-11 =
+* Tweak - The Branding settings no longer show the Staff AI logo option and the Web App Icon. Staff AI runs in the Tenant Portal and has not used either since 11.0.0.
 
 = 12.0.0 - 2026-12-10 =
 * Tweak - A major release: the Staff AI console's files are removed from the plugin. Staff AI runs in the Tenant Portal, and no WordPress site has shown the console since 11.0.0, so nothing changes on your site.

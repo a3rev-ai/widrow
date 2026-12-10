@@ -318,13 +318,6 @@ final class Widrow_AI_Admin_API {
 			'read_mode' => 'value',
 		),
 		// Logo, icon and button settings — same sanitisers as the settings page save.
-		'widrow_ai_logo_show_staff_ai' => array(
-			'type'      => 'boolean',
-			'validate'  => 'validate_boolean',
-			'sanitize'  => array( 'Widrow_AI_Admin', 'sanitize_bool_setting' ),
-			'default'   => '1',
-			'read_mode' => 'value',
-		),
 		'widrow_ai_logo_show_customer_chat' => array(
 			'type'      => 'boolean',
 			'validate'  => 'validate_boolean',
@@ -351,12 +344,6 @@ final class Widrow_AI_Admin_API {
 			'validate'  => 'validate_logo_max_height',
 			'sanitize'  => array( 'Widrow_AI_Admin', 'sanitize_logo_max_height' ),
 			'default'   => '40',
-			'read_mode' => 'value',
-		),
-		'widrow_ai_app_icon_id' => array(
-			'type'      => 'integer',
-			'validate'  => 'validate_logo_id',
-			'sanitize'  => array( 'Widrow_AI_Admin', 'sanitize_logo_id' ),
 			'read_mode' => 'value',
 		),
 		'widrow_ai_chat_button_icon_id' => array(
@@ -893,10 +880,8 @@ final class Widrow_AI_Admin_API {
 			'widrow_ai_chat_escalation_ack_enabled' => 'escalation',
 			'widrow_ai_chat_escalation_ack_subject' => 'escalation',
 			'widrow_ai_chat_escalation_ack_body' => 'escalation',
-			'widrow_ai_logo_show_staff_ai' => 'branding',
 			'widrow_ai_logo_show_customer_chat' => 'branding',
 			'widrow_ai_logo_max_height' => 'branding',
-			'widrow_ai_app_icon_id' => 'branding',
 			'widrow_ai_chat_show_floating' => 'chat-settings',
 			'widrow_ai_chat_ai_notice' => 'chat-settings',
 			'widrow_ai_chat_button_icon_id' => 'chat-settings',

@@ -1,5 +1,8 @@
 *** Widrow AI Changelog ***
 
+= 12.0.1 - 2026/12/11 =
+* Tweak - The Branding settings no longer show the Staff AI logo option and the Web App Icon. Staff AI runs in the Tenant Portal and has not used either since 11.0.0.
+
 = 12.0.0 - 2026/12/10 =
 * Tweak - A major release: the Staff AI console's files are removed from the plugin. Staff AI runs in the Tenant Portal, and no WordPress site has shown the console since 11.0.0, so nothing changes on your site.
 * Tweak - Customer Chat, the Setup Assistant and Content AI are unchanged.

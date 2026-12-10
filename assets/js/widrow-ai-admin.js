@@ -617,65 +617,6 @@
 			});
 		}
 
-		// App icon uploader (same pattern as logo).
-		var appIconSelect = document.getElementById('widrow-ai-select-app-icon');
-		var appIconRemove = document.getElementById('widrow-ai-remove-app-icon');
-		var appIconPreview = document.getElementById('widrow-ai-app-icon-preview');
-		var appIconInput = document.getElementById('widrow_ai_app_icon_id');
-
-		if (appIconSelect && appIconInput) {
-			var appIconFrame;
-
-			appIconSelect.addEventListener('click', function (e) {
-				e.preventDefault();
-				if (appIconFrame) {
-					appIconFrame.open();
-					return;
-				}
-				appIconFrame = wp.media({
-					title: 'Select App Icon',
-					button: { text: 'Use as App Icon' },
-					multiple: false,
-					library: { type: 'image' },
-				});
-				appIconFrame.on('select', function () {
-					var attachment = appIconFrame
-						.state()
-						.get('selection')
-						.first()
-						.toJSON();
-					appIconInput.value = attachment.id;
-					if (appIconPreview) {
-						var size =
-							attachment.sizes && attachment.sizes.medium
-								? attachment.sizes.medium
-								: attachment;
-						appIconPreview.innerHTML =
-							'<img src="' +
-							escapeHtml(size.url) +
-							'" style="max-width: 128px; max-height: 128px; border-radius: 16px;" />';
-						appIconPreview.style.display = '';
-					}
-					if (appIconRemove) {
-						appIconRemove.style.display = 'inline-block';
-					}
-				});
-				appIconFrame.open();
-			});
-
-			if (appIconRemove) {
-				appIconRemove.addEventListener('click', function (e) {
-					e.preventDefault();
-					appIconInput.value = '0';
-					if (appIconPreview) {
-						appIconPreview.style.display = 'none';
-						appIconPreview.innerHTML = '<img src="" alt="" style="max-width: 128px; max-height: 128px; border-radius: 16px;" />';
-					}
-					appIconRemove.style.display = 'none';
-				});
-			}
-		}
-
 		// Welcome banner uploaders (desktop + mobile, same pattern as logo).
 		// Factored as a helper since we have two variants — desktop (wide)
 		// and mobile (tall). Same media library, same wp.media flow, just

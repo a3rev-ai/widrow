@@ -33,10 +33,6 @@ final class Widrow_AI_Admin {
 				'type'     => 'string',
 				'sanitize' => 'sanitize_display_name',
 			),
-			'widrow_ai_logo_show_staff_ai'      => array(
-				'type'     => 'bool',
-				'sanitize' => 'sanitize_bool_setting',
-			),
 			'widrow_ai_logo_show_customer_chat' => array(
 				'type'     => 'bool',
 				'sanitize' => 'sanitize_bool_setting',
@@ -44,10 +40,6 @@ final class Widrow_AI_Admin {
 			'widrow_ai_logo_max_height'         => array(
 				'type'     => 'int',
 				'sanitize' => 'sanitize_logo_max_height',
-			),
-			'widrow_ai_app_icon_id'             => array(
-				'type'     => 'int',
-				'sanitize' => 'sanitize_logo_id',
 			),
 			'widrow_ai_chat_hero_image_id'      => array(
 				'type'     => 'int',
@@ -372,21 +364,13 @@ final class Widrow_AI_Admin {
 		$branding = array(
 			'logo_id'              => (int) get_option( 'widrow_ai_logo_id', 0 ),
 			'display_name'         => get_option( 'widrow_ai_display_name', get_bloginfo( 'name' ) ),
-			'logo_show_staff_ai'   => '0' !== get_option( 'widrow_ai_logo_show_staff_ai', '1' ),
 			'logo_show_customer_chat' => '0' !== get_option( 'widrow_ai_logo_show_customer_chat', '1' ),
 			'logo_max_height'      => (int) get_option( 'widrow_ai_logo_max_height', 40 ),
-			'app_icon_id'          => (int) get_option( 'widrow_ai_app_icon_id', 0 ),
-			'app_icon_url'         => '',
 			'hero_image_id'        => (int) get_option( 'widrow_ai_chat_hero_image_id', 0 ),
 			'hero_image_url'       => '',
 			'hero_image_mobile_id'  => (int) get_option( 'widrow_ai_chat_hero_image_mobile_id', 0 ),
 			'hero_image_mobile_url' => '',
 		);
-
-		// App icon preview URL.
-		if ( $branding['app_icon_id'] ) {
-			$branding['app_icon_url'] = wp_get_attachment_image_url( $branding['app_icon_id'], 'medium' );
-		}
 
 		// Welcome banner preview URLs — desktop ('large' size, up to 960px
 		// wide in Spotlight) and mobile (medium-or-large size, up to ~480px

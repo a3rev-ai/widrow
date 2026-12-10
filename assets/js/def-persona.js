@@ -1,8 +1,8 @@
 /**
  * Digital Employee Framework — Agent Persona Helper
  *
- * Shared across widrow-ai-customer-chat.js, staff-ai.js, and
- * setup-assistant-drawer.js. Renders a "X is helping" divider in the
+ * Shared across widrow-ai-customer-chat.js and setup-assistant-drawer.js
+ * (the Tenant Portal's Staff AI console keeps its own copy). Renders a "X is helping" divider in the
  * message stream when an Orchestrator V2 specialist takes over from the
  * Concierge, and prefixes the thinking-status row with the current
  * speaker's name. Spec V1.4 §6.

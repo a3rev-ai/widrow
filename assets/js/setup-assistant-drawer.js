@@ -60,12 +60,10 @@
 		'chat_escalation_ack_enabled':{ id: 'widrow_ai_chat_escalation_ack_enabled', type: 'checkbox' },
 		'chat_escalation_ack_subject':{ id: 'widrow_ai_chat_escalation_ack_subject' },
 		'chat_escalation_ack_body':  { id: 'widrow_ai_chat_escalation_ack_body' },
-		'app_icon_id': { id: 'widrow_ai_app_icon_id' },
 		'logo_max_height': { id: 'widrow_ai_logo_max_height' },
 		'chat_button_icon_id': { id: 'widrow_ai_chat_button_icon_id' },
 		'chat_loading_mark_id': { id: 'widrow_ai_chat_loading_mark_id' },
 		'chat_privacy_url': { id: 'widrow_ai_chat_privacy_url' },
-		'logo_show_staff_ai': { id: 'widrow_ai_logo_show_staff_ai', type: 'checkbox' },
 		'logo_show_customer_chat': { id: 'widrow_ai_logo_show_customer_chat', type: 'checkbox' },
 		'chat_show_floating': { id: 'widrow_ai_chat_show_floating', type: 'checkbox' },
 		'chat_ai_notice': { id: 'widrow_ai_chat_ai_notice', type: 'checkbox' },
@@ -607,7 +605,7 @@
 
 	// ─── Chat ────────────────────────────────────────────────────
 
-	// KEEP IN SYNC: widrow-ai-customer-chat.js, staff-ai.js, setup-assistant-drawer.js
+	// KEEP IN SYNC: widrow-ai-customer-chat.js, setup-assistant-drawer.js, and the Tenant Portal's Staff AI console
 	function classifySuggestionOutcome(sentText, suggestion) {
 		if (!suggestion) return { outcome: null, score: null };
 		var normalize = function(s) {
@@ -1279,7 +1277,7 @@
 
 		var intro = document.createElement('strong');
 		// The function form of replace: a first name carrying `$&` or `$'` goes
-		// in as itself (staff-ai.js does the same with the assistant's name).
+		// in as itself.
 		intro.textContent = name
 			? (config.welcomeNamed || 'Hi %s! I\'m Sam, your Setup Assistant.')
 				.replace('%s', function () { return name; })
