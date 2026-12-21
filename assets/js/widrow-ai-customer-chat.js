@@ -767,6 +767,22 @@
 			panel.appendChild(footer);
 		}
 
+		// The credit line: drawn only when the platform sends one ({text, url}),
+		// whatever the notice setting, below the notice. Its words and link are
+		// the platform's; the plugin holds no copy of them.
+		var credit = config.credit;
+		if (credit && typeof credit.text === 'string' && credit.text &&
+			typeof credit.url === 'string' && credit.url.indexOf('https://') === 0) {
+			var creditLine = el('div', 'def-cc-credit');
+			var creditLink = document.createElement('a');
+			creditLink.href = credit.url;
+			creditLink.target = '_blank';
+			creditLink.rel = 'noopener';
+			creditLink.textContent = credit.text;
+			creditLine.appendChild(creditLink);
+			panel.appendChild(creditLine);
+		}
+
 		// ── Overlays (confirm, login, escalation) ──
 		buildConfirmOverlay(panel);
 		buildLoginOverlay(panel);

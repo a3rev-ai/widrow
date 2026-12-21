@@ -7,6 +7,8 @@
  * - a positive transient cache is returned without hitting DEF
  * - the '' negative-cache sentinel returns '' (caller falls back to branding)
  * - no API key (not connected to DEF) returns '' without any network call
+ * - the credit line DEF sends rides the same answer and cache, kept only when
+ *   well formed (non-empty text, an https:// url), else no line
  *
  * The curl SUCCESS path (live DEF returning a name) is covered by the end-to-end
  * canary + DEF's own /api/customer/identity tests, not here (no network in unit).
@@ -85,6 +87,42 @@ echo "\n[3] No API key → '' (no network)\n";
 reset_transients();
 \Widrow_AI_Encryption::set_secret( 'widrow_ai_api_key', '' );
 assert_same( '', \Widrow_AI_Tools::get_customer_assistant_name(), 'no api key returns empty' );
+
+// ── 4. The credit line rides the same answer ─────────────────────────────
+echo "\n[4] Credit: kept when well formed, dropped otherwise\n";
+$parse = new ReflectionMethod( 'Widrow_AI_Tools', 'customer_identity_from_response' );
+$parse->setAccessible( true );
+$body  = static function ( array $data ) {
+	return json_encode( $data );
+};
+$credit = array( 'text' => 'A credit', 'url' => 'https://example.com/?from=chat' );
+assert_same(
+	array( 'name' => 'Bruce', 'credit' => $credit ),
+	$parse->invoke( null, $body( array( 'display_name' => 'Bruce', 'credit' => $credit ) ), 200 ),
+	'credit kept'
+);
+assert_same( null, $parse->invoke( null, $body( array( 'display_name' => 'Bruce' ) ), 200 )['credit'], 'absent key is no line' );
+assert_same( null, $parse->invoke( null, $body( array( 'display_name' => 'Bruce', 'credit' => null ) ), 200 )['credit'], 'null is no line' );
+assert_same( null, $parse->invoke( null, $body( array( 'display_name' => 'Bruce', 'credit' => 'A credit' ) ), 200 )['credit'], 'a string is no line' );
+assert_same( null, $parse->invoke( null, $body( array( 'display_name' => 'Bruce', 'credit' => array( 'text' => '', 'url' => 'https://example.com/' ) ) ), 200 )['credit'], 'empty text is no line' );
+assert_same( null, $parse->invoke( null, $body( array( 'display_name' => 'Bruce', 'credit' => array( 'text' => 'A credit' ) ) ), 200 )['credit'], 'no url is no line' );
+assert_same( null, $parse->invoke( null, $body( array( 'display_name' => 'Bruce', 'credit' => array( 'text' => 'A credit', 'url' => 'http://example.com/' ) ) ), 200 )['credit'], 'http:// url is no line' );
+assert_same( null, $parse->invoke( null, $body( array( 'display_name' => 'Bruce', 'credit' => array( 'text' => 'A credit', 'url' => 'javascript:alert(1)' ) ) ), 200 )['credit'], 'javascript: url is no line' );
+assert_same( array( 'name' => '', 'credit' => null ), $parse->invoke( null, $body( array( 'display_name' => 'Bruce', 'credit' => $credit ) ), 500 ), 'a failed request is no name and no line' );
+assert_same( array( 'name' => '', 'credit' => null ), $parse->invoke( null, false, 0 ), 'no response is no name and no line' );
+
+// ── 5. The cache holds the credit beside the name ─────────────────────────
+echo "\n[5] Cached identity returns both name and credit\n";
+reset_transients();
+set_transient( 'widrow_ai_customer_assistant_name', array( 'name' => 'Bruce', 'credit' => $credit ), 900 );
+assert_same( 'Bruce', \Widrow_AI_Tools::get_customer_assistant_name(), 'name from the cached identity' );
+assert_same( $credit, \Widrow_AI_Tools::get_customer_chat_credit(), 'credit from the cached identity' );
+reset_transients();
+set_transient( 'widrow_ai_customer_assistant_name', 'Bruce', 900 );
+assert_same( null, \Widrow_AI_Tools::get_customer_chat_credit(), 'a name cached by an older version is no line' );
+reset_transients();
+\Widrow_AI_Encryption::set_secret( 'widrow_ai_api_key', '' );
+assert_same( null, \Widrow_AI_Tools::get_customer_chat_credit(), 'not connected is no line' );
 
 echo "\n=== $pass passed, $fail failed ===\n";
 exit( $fail > 0 ? 1 : 0 );
