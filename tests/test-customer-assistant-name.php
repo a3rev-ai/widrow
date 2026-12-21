@@ -118,6 +118,9 @@ set_transient( 'widrow_ai_customer_assistant_name', array( 'name' => 'Bruce', 'c
 assert_same( 'Bruce', \Widrow_AI_Tools::get_customer_assistant_name(), 'name from the cached identity' );
 assert_same( $credit, \Widrow_AI_Tools::get_customer_chat_credit(), 'credit from the cached identity' );
 reset_transients();
+set_transient( 'widrow_ai_customer_assistant_name', array( 'name' => array(), 'credit' => $credit ), 900 );
+assert_same( '', \Widrow_AI_Tools::get_customer_assistant_name(), 'a cached name that is not a string is empty' );
+reset_transients();
 set_transient( 'widrow_ai_customer_assistant_name', 'Bruce', 900 );
 assert_same( null, \Widrow_AI_Tools::get_customer_chat_credit(), 'a name cached by an older version is no line' );
 reset_transients();
