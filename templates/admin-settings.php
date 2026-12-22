@@ -741,7 +741,7 @@ $first_tab = 'branding';
 			<div id="widrow-ai-ai-notice-preview" class="widrow-ai-notice widrow-ai-notice-info">
 				<p>
 					<strong><?php esc_html_e( 'Preview:', 'widrow-ai' ); ?></strong>
-					<span class="widrow-ai-ai-notice-line"><?php echo esc_html( Widrow_AI_Admin::ai_notice_line( (string) $branding['display_name'] ) ); ?></span>
+					<span class="widrow-ai-ai-notice-line"><?php echo esc_html( Widrow_AI_Admin::ai_notice_line( Widrow_AI_Tools::get_cached_customer_assistant_name() ?: (string) $branding['display_name'] ) ); ?></span>
 					<?php echo esc_html( $chat_settings['compliance_text'] ); ?>
 					<?php if ( $chat_settings['privacy_url'] ) : ?>
 						<a href="<?php echo esc_url( $chat_settings['privacy_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $chat_settings['privacy_link_label'] ); ?></a>

@@ -593,7 +593,7 @@ final class Widrow_AI {
 			// Coalesce empty saved value to the placeholder default so a
 			// cleared field still renders the footer (matches admin Preview)
 			// instead of suppressing the whole footer at runtime.
-			'complianceText'  => get_option( 'widrow_ai_chat_compliance_text', '' ) ?: __( 'By using this assistant, you agree to our', 'widrow-ai' ),
+			'complianceText'  => Widrow_AI_Admin::chat_compliance_text(),
 			// API URL for direct fetch.
 			'apiBaseUrl'      => self::get_def_api_url(),
 			// WP REST URL + nonce for same-origin calls (escalation send).

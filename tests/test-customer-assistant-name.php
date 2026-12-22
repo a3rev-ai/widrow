@@ -127,5 +127,20 @@ reset_transients();
 \Widrow_AI_Encryption::set_secret( 'widrow_ai_api_key', '' );
 assert_same( null, \Widrow_AI_Tools::get_customer_chat_credit(), 'not connected is no line' );
 
+// ── The cache-only read (12.1.1, the settings preview) ────────────────────
+echo "\n[cache only] The service's name from the cache, never a request\n";
+reset_transients();
+set_transient( 'widrow_ai_customer_assistant_name', array( 'name' => 'Bruce', 'credit' => null ), 900 );
+assert_same( 'Bruce', \Widrow_AI_Tools::get_cached_customer_assistant_name(), 'a cached identity: its name' );
+set_transient( 'widrow_ai_customer_assistant_name', 'Bruce', 900 );
+assert_same( 'Bruce', \Widrow_AI_Tools::get_cached_customer_assistant_name(), 'a name cached by an older version: that name' );
+set_transient( 'widrow_ai_customer_assistant_name', '', 60 );
+assert_same( '', \Widrow_AI_Tools::get_cached_customer_assistant_name(), 'the negative cache: no name' );
+reset_transients();
+\Widrow_AI_Encryption::set_secret( 'widrow_ai_api_key', 'sk-test' );
+assert_same( '', \Widrow_AI_Tools::get_cached_customer_assistant_name(), 'connected with an empty cache: no name' );
+assert_same( false, get_transient( 'widrow_ai_customer_assistant_name' ), 'and no request was made (a fetch always writes the cache)' );
+\Widrow_AI_Encryption::set_secret( 'widrow_ai_api_key', '' );
+
 echo "\n=== $pass passed, $fail failed ===\n";
 exit( $fail > 0 ? 1 : 0 );

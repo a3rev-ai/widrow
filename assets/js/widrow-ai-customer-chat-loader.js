@@ -1310,8 +1310,7 @@
 	// page is reported — a thank-you page can be a Goal. The path only: a form plugin
 	// can put field values in the query string. widrow-ai re-issues the cookie.
 	function reportPageReached() {
-		clearChatRefWithoutConsent();
-		if (!config.wpRestUrl || !/(?:^|;\s*)def_chat_ref=orch-[0-9a-f]{16}(?:;|$)/.test(document.cookie)) {
+		if (goalsCookieKept() !== true || !config.wpRestUrl || !/(?:^|;\s*)def_chat_ref=orch-[0-9a-f]{16}(?:;|$)/.test(document.cookie)) {
 			return;
 		}
 		fetch(config.wpRestUrl + 'goals/page', {
@@ -1323,14 +1322,20 @@
 		}).catch(function () {});
 	}
 
-	// The chat sets the cookie only with the visitor's consent (setChatRefCookie). It loads
-	// when the chat opens, so on every page a refused or withdrawn `statistics` clears it here.
-	function clearChatRefWithoutConsent() {
-		if (typeof window.wp_has_consent === 'function' && !window.wp_has_consent('statistics')) {
-			document.cookie = 'def_chat_ref=; Max-Age=0; Path=/; SameSite=Lax; Secure';
-		}
+	// The chat sets the cookie only while goalsCookieAllowed() in widrow-ai-customer-chat.js
+	// says yes, and it loads only when the chat opens; so here, on every page, the same rule
+	// (keep the two in step) is held to a cookie left from before. true: kept. false: cleared.
+	// null: a consent tool that sets its type in the browser has not yet, so wait for it.
+	function goalsCookieKept() {
+		var hasTool = typeof window.wp_has_consent === 'function' &&
+			!!(window.wp_consent_type || window.wp_fallback_consent_type || window.waitfor_consent_hook);
+		if (hasTool && window.waitfor_consent_hook && typeof window.wp_consent_type === 'undefined') return null;
+		var allowed = hasTool ? !!window.wp_has_consent('statistics') : !config.goalsCookieRequiresConsent;
+		if (!allowed) document.cookie = 'def_chat_ref=; Max-Age=0; Path=/; SameSite=Lax; Secure';
+		return allowed;
 	}
-	document.addEventListener('wp_listen_for_consent_change', clearChatRefWithoutConsent);
+	document.addEventListener('wp_listen_for_consent_change', goalsCookieKept);
+	document.addEventListener('wp_consent_type_defined', reportPageReached);
 
 	// ─── Init ───────────────────────────────────────────────────────
 

@@ -2,12 +2,11 @@
 /**
  * The plugin declares to the WP Consent API that it follows it (12.1.1).
  *
- * The API's readme asks each plugin that follows it for
- * `add_filter( "wp_consent_api_registered_{$plugin}", '__return_true' )` with the
- * plugin's basename, and its Site Health check reads that filter through
- * consent_api_registered( $plugin ) for every entry in active_plugins. The line is
- * read out of includes/class-widrow-ai.php and run over stubs of add_filter,
- * apply_filters and plugin_basename, so the check bites on the shipped line.
+ * The API's Site Health check calls consent_api_registered( $plugin ) for each
+ * entry in active_plugins, which returns
+ * apply_filters( "wp_consent_api_registered_{$plugin}", false ). The plugin's
+ * registration statement is found in includes/class-widrow-ai.php by the hook
+ * name and run over stubs of add_filter, apply_filters and plugin_basename.
  *
  * Runs standalone (no WordPress bootstrap).
  */
@@ -45,18 +44,15 @@ function check( bool $ok, string $name ): void {
 
 echo "=== WP Consent API registration ===\n\n";
 
-$main = file_get_contents( __DIR__ . '/../includes/class-widrow-ai.php' );
-preg_match_all( "/^\s*(add_filter\(\s*'wp_consent_api_registered_'[^;]*;)/m", $main, $lines );
-check( 1 === count( $lines[1] ), 'the plugin source has one registration line' );
-$line = $lines[1][0] ?? '';
-check( 1 === preg_match( '/^add_filter\(\s*\'wp_consent_api_registered_\'\s*\.\s*plugin_basename\(\s*WIDROW_AI_PLUGIN_DIR\s*\.\s*\'widrow-ai\.php\'\s*\),\s*\'__return_true\'\s*\);$/', $line ),
-	'it calls only add_filter and plugin_basename, so it does nothing on a site without the API' );
+$main = (string) file_get_contents( __DIR__ . '/../includes/class-widrow-ai.php' );
+preg_match( '/^[^\n]*wp_consent_api_registered_[^;]*;/m', $main, $statement );
+eval( trim( $statement[0] ?? '' ) ); // phpcs:ignore Squiz.PHP.Eval.Discouraged -- runs the shipped statement over the stubs above.
 
-eval( $line );
-// The API's own check, as consent_api_registered() does it.
+check( array( 'wp_consent_api_registered_widrow-ai/widrow-ai.php' ) === array_keys( $GLOBALS['filters'] ) && ! function_exists( 'consent_api_registered' ),
+	'with no API on the site, the statement only adds its one filter: nothing else runs' );
+// What the API's consent_api_registered() returns for the plugin's active_plugins entry.
 check( true === apply_filters( 'wp_consent_api_registered_widrow-ai/widrow-ai.php', false ),
 	'the API reads the plugin as registered under its active_plugins entry, widrow-ai/widrow-ai.php' );
-check( false === apply_filters( 'wp_consent_api_registered_other/other.php', false ), 'no other plugin is declared' );
 
 echo "\n$passed passed, $failed failed\n";
 exit( $failed > 0 ? 1 : 0 );

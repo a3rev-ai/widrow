@@ -433,7 +433,7 @@ final class Widrow_AI_Admin {
 		$chat_settings['welcome_chip_2_intro']   = get_option( 'widrow_ai_chat_welcome_chip_2_intro', '' );
 		$chat_settings['welcome_chip_3']         = get_option( 'widrow_ai_chat_welcome_chip_3', '' );
 		$chat_settings['welcome_chip_3_intro']   = get_option( 'widrow_ai_chat_welcome_chip_3_intro', '' );
-		$chat_settings['compliance_text']  = get_option( 'widrow_ai_chat_compliance_text', '' ) ?: __( 'By using this assistant, you agree to our', 'widrow-ai' );
+		$chat_settings['compliance_text']  = self::chat_compliance_text();
 
 		// Button appearance settings.
 		$button_settings = array(
@@ -779,6 +779,20 @@ final class Widrow_AI_Admin {
 		}
 		/* translators: %s: the assistant's name as the chat shows it. The first sentence of the notice at the foot of every chat; a site cannot change or remove it. */
 		return sprintf( __( '%s is AI and can make mistakes.', 'widrow-ai' ), $name );
+	}
+
+	/**
+	 * The site's own AI notice text, or the default when it has none. The settings page
+	 * once saved the old default into the field, so that text is read as not set.
+	 *
+	 * @return string The notice text, unescaped.
+	 */
+	public static function chat_compliance_text(): string {
+		$text = (string) get_option( 'widrow_ai_chat_compliance_text', '' );
+		if ( '' === trim( $text ) || 'AI responses may be inaccurate. By using this assistant, you agree to our' === trim( $text ) ) {
+			return __( 'By using this assistant, you agree to our', 'widrow-ai' );
+		}
+		return $text;
 	}
 
 	/**

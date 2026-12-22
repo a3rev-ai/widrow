@@ -1,5 +1,5 @@
 /*
- * The chat reference (Goals) cookie and the page report, 20 checks.
+ * The chat reference (Goals) cookie and the page report, 24 checks.
  *
  * Runs the SHIPPED Goals cookie block (goalsCookieAllowed, setChatRefCookie and
  * the consent listeners, customer-chat widget) and reportPageReached with its
@@ -12,7 +12,10 @@
  * tool speaks the WP Consent API it is set only once the visitor allows the
  * `statistics` category, set the moment they allow it, and cleared when they
  * withdraw it; with no tool it is set as before, unless the site's filter
- * requires consent; clearing always works.
+ * requires consent; clearing always works. The loader, on every page, applies
+ * the same rule to a cookie left from before: it clears it and sends no report
+ * where the rule says no, and waits (neither clears nor reports) while a tool
+ * that sets its consent type in the browser has not yet.
  *
  * The fake consent tool below uses the API's own names (wp_has_consent,
  * wp_set_consent, window.wp_consent_type, window.wp_fallback_consent_type,
@@ -33,7 +36,8 @@ const COOKIE_FN = extract.slice('Goals cookie',
 const PAGE_FN = extract.slice('reportPageReached',
 	l => l.startsWith('\tfunction reportPageReached() {'),
 	l => l.includes('─── Init'),
-	['goals/page', "wp_has_consent('statistics')", "'wp_listen_for_consent_change'"], 'CC_LOADER',
+	['goals/page', "wp_has_consent('statistics')", "'wp_listen_for_consent_change'", "'wp_consent_type_defined'",
+		'goalsCookieRequiresConsent'], 'CC_LOADER',
 	path.join(extract.REPO, 'assets/js/widrow-ai-customer-chat-loader.js'));
 
 const REF = 'orch-0123456789abcdef';
@@ -78,7 +82,7 @@ function page(opts) {
 		'\nreturn { set: setChatRefCookie, thread: function (id) { threadId = id; } };')(
 		w, w.document, 'def_chat_ref', opts.config || {});
 	const report = new w.Function('window', 'document', 'fetch', 'config', PAGE_FN + '\nreturn reportPageReached;')(
-		w, w.document, w.fetch, { wpRestUrl: 'https://shop.example/wp-json/a3-ai/v1/' });
+		w, w.document, w.fetch, Object.assign({ wpRestUrl: 'https://shop.example/wp-json/a3-ai/v1/' }, opts.config));
 	const ref = () => { const m = /(?:^|;\s*)def_chat_ref=([^;]*)/.exec(w.document.cookie); return m ? m[1] : ''; };
 	return { w, posts, setCookie: chat && chat.set, thread: chat && chat.thread, report, ref, jar: dom.cookieJar };
 }
@@ -197,6 +201,33 @@ function check(n, label, cond, detail) {
 	p3.w.wp_set_consent('statistics', 'deny');
 	check(20, 'a page where the chat was never opened: statistics refused clears the cookie and sends no report; withdrawn clears it',
 		reported === 0 && p.ref() === '' && p3.ref() === '', reported + ' ' + p.w.document.cookie + ' | ' + p3.w.document.cookie);
+
+	// ── The loader holds a cookie left from before to the same rule ──
+	const old = o => { const q = page(Object.assign({ noChat: true }, o)); q.w.document.cookie = 'def_chat_ref=' + REF + '; Path=/'; return q; };
+	p = old({ config: { goalsCookieRequiresConsent: '1' } });
+	p.report();
+	check(21, 'the site requires consent, no consent tool, a cookie from before: a page load clears it and sends nothing',
+		p.ref() === '' && p.posts.length === 0, p.posts.length + ' ' + p.w.document.cookie);
+	p = old({ config: { goalsCookieRequiresConsent: '1' }, tool: { type: '' } });
+	p.report();
+	check(22, 'the same with the API installed and no consent type set: cleared, nothing sent',
+		p.ref() === '' && p.posts.length === 0, p.posts.length + ' ' + p.w.document.cookie);
+	p = old({ tool: { type: '', waitfor: true } });
+	p.w.document.cookie = 'wp_consent_statistics=deny; path=/';
+	p.report();
+	const waited = p.ref() === REF && p.posts.length === 0;
+	p.w.wp_consent_type = 'optin';
+	p.w.document.dispatchEvent(new p.w.CustomEvent('wp_consent_type_defined'));
+	check(23, 'a tool that sets its type in the browser: nothing sent and nothing cleared before it has; then statistics refused: cleared, nothing sent',
+		waited && p.ref() === '' && p.posts.length === 0, waited + ' ' + p.posts.length + ' ' + p.w.document.cookie);
+	p = old({ tool: { type: '', waitfor: true } });
+	p.w.document.cookie = 'wp_consent_statistics=allow; path=/';
+	p.report();
+	const none = p.posts.length;
+	p.w.wp_consent_type = 'optin';
+	p.w.document.dispatchEvent(new p.w.CustomEvent('wp_consent_type_defined'));
+	check(24, 'the same with statistics allowed: kept, and the page is reported once the type is set',
+		none === 0 && p.ref() === REF && p.posts.length === 1, none + ' ' + p.posts.length + ' ' + p.w.document.cookie);
 
 	console.log('W75 G2 chat reference cookie + page report harness');
 	console.log(results.join('\n'));

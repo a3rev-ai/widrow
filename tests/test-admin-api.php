@@ -1806,6 +1806,21 @@ assert_equals( 'Example Shop is AI and can make mistakes.', Widrow_AI_Admin::ai_
 assert_equals( 'This assistant is AI and can make mistakes.', Widrow_AI_Admin::ai_notice_line( '' ), 'no name: the no-name sentence' );
 assert_equals( '100%s & <b>Co</b> is AI and can make mistakes.', Widrow_AI_Admin::ai_notice_line( '100%s & <b>Co</b>' ), 'a name is placed as given, for the template to escape' );
 
+echo "\n[AI notice] The site's notice text: the old default stored is read as not set\n";
+$new_default = 'By using this assistant, you agree to our';
+unset( $GLOBALS['_wp_test_options']['widrow_ai_chat_compliance_text'] );
+assert_equals( $new_default, Widrow_AI_Admin::chat_compliance_text(), 'never set: the new default' );
+update_option( 'widrow_ai_chat_compliance_text', '' );
+assert_equals( $new_default, Widrow_AI_Admin::chat_compliance_text(), 'saved empty: the new default' );
+update_option( 'widrow_ai_chat_compliance_text', 'AI responses may be inaccurate. By using this assistant, you agree to our' );
+assert_equals( $new_default, Widrow_AI_Admin::chat_compliance_text(), 'the old default the settings page saved: the new default, so the line does not say it twice' );
+update_option( 'widrow_ai_chat_compliance_text', 'AI responses may be inaccurate. By chatting you accept our' );
+assert_equals( 'AI responses may be inaccurate. By chatting you accept our', Widrow_AI_Admin::chat_compliance_text(), 'a text the site wrote: exactly as stored' );
+foreach ( array( 'includes/class-widrow-ai.php' => "'complianceText'  => Widrow_AI_Admin::chat_compliance_text()", 'includes/class-widrow-ai-admin.php' => "\$chat_settings['compliance_text']  = self::chat_compliance_text()" ) as $file => $use ) {
+	assert_true( false !== strpos( (string) file_get_contents( WIDROW_AI_PLUGIN_DIR . $file ), $use ), "$file takes the notice text from the one resolver" );
+}
+unset( $GLOBALS['_wp_test_options']['widrow_ai_chat_compliance_text'] );
+
 // ── Summary ─────────────────────────────────────────────────────────────
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );

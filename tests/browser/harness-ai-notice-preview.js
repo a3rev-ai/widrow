@@ -6,7 +6,8 @@
  * template for where the first sentence comes from.
  *
  * What it holds: the page draws the chat's fixed first sentence, named by the
- * site's branding name, before the site's own text and link; a rebuild after a
+ * service's name when the identity cache already holds one (else the site's
+ * branding name), before the site's own text and link; a rebuild after a
  * save keeps that sentence first and as text, then the site's text and link (or
  * the placeholders when the fields are empty), and there is no "disabled" state.
  */
@@ -49,9 +50,9 @@ function check(n, label, cond, detail) {
 (function () {
 	const preview = TEMPLATE.slice(TEMPLATE.indexOf('id="widrow-ai-ai-notice-preview"'));
 	const lineAt = preview.indexOf('widrow-ai-ai-notice-line');
-	check(1, 'the page draws the first sentence, named by the branding name, escaped, before the site\'s text',
+	check(1, 'the page draws the first sentence, named by the cached service name or else the branding name, escaped, before the site\'s text',
 		lineAt > 0 && lineAt < preview.indexOf("$chat_settings['compliance_text']") &&
-		/<span class="widrow-ai-ai-notice-line"><\?php echo esc_html\( Widrow_AI_Admin::ai_notice_line\( \(string\) \$branding\['display_name'\] \) \); \?><\/span>/.test(preview),
+		/<span class="widrow-ai-ai-notice-line"><\?php echo esc_html\( Widrow_AI_Admin::ai_notice_line\( Widrow_AI_Tools::get_cached_customer_assistant_name\(\) \?: \(string\) \$branding\['display_name'\] \) \); \?><\/span>/.test(preview),
 		preview.slice(0, 400));
 
 	let p = page({ text: 'By chatting you accept our', label: 'Terms', url: 'https://example.com/terms' });

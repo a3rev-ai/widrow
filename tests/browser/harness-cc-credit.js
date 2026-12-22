@@ -1,6 +1,6 @@
 /*
  * Customer Chat panel foot - behavioural harness (the credit line v12.1.0, the
- * always-on AI notice v12.1.1), 18 checks.
+ * always-on AI notice v12.1.1), 19 checks.
  *
  * Runs the SHIPPED panel foot (the AI notice and the credit line, sliced by
  * marker from assets/js/widrow-ai-customer-chat.js) inside jsdom over a fake of
@@ -122,6 +122,8 @@ const NOTICE = { complianceText: 'By using this assistant, you agree to our', pr
     !!f && f.textContent === '<img src=x onerror=alert(1)> A&B $& Co is AI and can make mistakes.' && !f.querySelector('img'), f && f.outerHTML);
   f = foot({ aiNoticeLineNoName: 'Cet assistant est une IA.' });
   check(18, 'no name at all: the translated no-name sentence', !!f && f.textContent === 'Cet assistant est une IA.', f && f.outerHTML);
+  f = foot({ assistantName: 'Joe $& Co', aiNoticeLine: '%1$s est une IA.' });
+  check(19, 'a translation that numbers the placeholder (%1$s) takes the name too, literally', !!f && f.textContent === 'Joe $& Co est une IA.', f && f.outerHTML);
 
   console.log('Customer Chat panel foot harness (AI notice + credit line)');
   console.log(results.join('\n'));

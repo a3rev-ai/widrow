@@ -183,7 +183,8 @@
 
 	// May the Goals cookie be set now? It is measurement, not the chat: on a page whose
 	// consent tool speaks the WP Consent API, only once the visitor allows `statistics`;
-	// on a page with none, yes, unless the site requires consent (config).
+	// on a page with none, yes, unless the site requires consent (config). The loader holds
+	// a cookie left from before to the same rule (goalsCookieKept): keep the two in step.
 	function goalsCookieAllowed() {
 		var hasTool = typeof window.wp_has_consent === 'function' &&
 			!!(window.wp_consent_type || window.wp_fallback_consent_type || window.waitfor_consent_hook);
@@ -758,7 +759,7 @@
 		var noticeText = String(config.complianceText || '');
 		var aiName = String(config.assistantName || config.displayName || '');
 		var aiLine = aiName
-			? String(config.aiNoticeLine || '%s is AI and can make mistakes.').replace('%s', function () { return aiName; })
+			? String(config.aiNoticeLine || '%s is AI and can make mistakes.').replace(/%(?:1\$)?s/, function () { return aiName; })
 			: String(config.aiNoticeLineNoName || 'This assistant is AI and can make mistakes.');
 		footerText.textContent = aiLine + (noticeText ? ' ' + noticeText : '');
 		footer.appendChild(footerText);
