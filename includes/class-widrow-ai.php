@@ -627,6 +627,11 @@ final class Widrow_AI {
 			// i18n strings.
 			'strings'         => $this->get_chat_strings(),
 		);
+		// The line DEF asks the chat to show at its foot ({text, url}); absent when DEF sends none.
+		$credit = Widrow_AI_Tools::get_customer_chat_credit();
+		if ( null !== $credit ) {
+			$rest_data['credit'] = $credit;
+		}
 
 		// Enqueue native loader (replaces old bridge script).
 		wp_localize_script( 'widrow-ai-customer-chat-loader', 'WidrowAI', $rest_data );

@@ -456,16 +456,43 @@ final class Widrow_AI_Tools {
 	 * @return string Effective employee name, or '' to use the branding fallback.
 	 */
 	public static function get_customer_assistant_name(): string {
+		return self::get_customer_identity()['name'];
+	}
+
+	/**
+	 * The line DEF asks the Customer Chat to show at its foot, as DEF sent it, or
+	 * null for none. DEF decides whether there is one and sends its words and its
+	 * link; the plugin holds no copy of either. Rides the same fetch and cache as
+	 * get_customer_assistant_name().
+	 *
+	 * @return array{text: string, url: string}|null
+	 */
+	public static function get_customer_chat_credit(): ?array {
+		return self::get_customer_identity()['credit'];
+	}
+
+	/**
+	 * One fetch of /api/customer/identity, cached: the name and the credit line.
+	 *
+	 * @return array{name: string, credit: array|null}
+	 */
+	private static function get_customer_identity(): array {
 		$cached = get_transient( 'widrow_ai_customer_assistant_name' );
+		if ( is_array( $cached ) ) {
+			return array(
+				'name'   => is_string( $cached['name'] ?? null ) ? $cached['name'] : '',
+				'credit' => self::valid_credit( $cached['credit'] ?? null ),
+			);
+		}
 		if ( false !== $cached ) {
-			// '' is the negative-cache sentinel (recent fetch failed/unset) — use
-			// the fallback without re-hitting DEF until it expires.
-			return is_string( $cached ) ? $cached : '';
+			// A bare string is a name cached by an older version; '' is the
+			// negative-cache sentinel. Either way, no credit line.
+			return array( 'name' => is_string( $cached ) ? $cached : '', 'credit' => null );
 		}
 
 		$api_key = \Widrow_AI_Encryption::get_secret( 'widrow_ai_api_key' );
 		if ( empty( $api_key ) ) {
-			return ''; // Not connected to DEF — branding fallback, don't cache.
+			return array( 'name' => '', 'credit' => null ); // Not connected to DEF — branding fallback, don't cache.
 		}
 
 		$ch = curl_init( \Widrow_AI::get_def_api_url_internal() . '/api/customer/identity' );
@@ -481,20 +508,42 @@ final class Widrow_AI_Tools {
 		$http_code = (int) curl_getinfo( $ch, CURLINFO_HTTP_CODE );
 		curl_close( $ch );
 
-		$name = '';
+		$identity = self::customer_identity_from_response( $response, $http_code );
+		set_transient(
+			'widrow_ai_customer_assistant_name',
+			$identity,
+			'' === $identity['name'] ? MINUTE_IN_SECONDS : 15 * MINUTE_IN_SECONDS
+		);
+		return $identity;
+	}
+
+	/**
+	 * @param string|false $response
+	 * @return array{name: string, credit: array|null}
+	 */
+	private static function customer_identity_from_response( $response, int $http_code ): array {
+		$identity = array( 'name' => '', 'credit' => null );
 		if ( false !== $response && 200 === $http_code ) {
 			$data = json_decode( $response, true );
-			if ( is_array( $data ) && isset( $data['display_name'] ) && is_string( $data['display_name'] ) ) {
-				$name = trim( $data['display_name'] );
+			if ( is_array( $data ) ) {
+				if ( isset( $data['display_name'] ) && is_string( $data['display_name'] ) ) {
+					$identity['name'] = trim( $data['display_name'] );
+				}
+				$identity['credit'] = self::valid_credit( $data['credit'] ?? null );
 			}
 		}
+		return $identity;
+	}
 
-		if ( '' === $name ) {
-			set_transient( 'widrow_ai_customer_assistant_name', '', MINUTE_IN_SECONDS );
-			return '';
+	/** A credit is drawn only as {text: non-empty string, url: https://…}; anything else is none. */
+	private static function valid_credit( $credit ): ?array {
+		if ( ! is_array( $credit )
+			|| ! isset( $credit['text'], $credit['url'] )
+			|| ! is_string( $credit['text'] ) || '' === trim( $credit['text'] )
+			|| ! is_string( $credit['url'] ) || 0 !== strpos( $credit['url'], 'https://' ) ) {
+			return null;
 		}
-		set_transient( 'widrow_ai_customer_assistant_name', $name, 15 * MINUTE_IN_SECONDS );
-		return $name;
+		return array( 'text' => $credit['text'], 'url' => $credit['url'] );
 	}
 
 	/**

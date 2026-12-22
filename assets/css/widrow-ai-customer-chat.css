@@ -2046,6 +2046,32 @@
 	text-decoration: underline;
 }
 
+/* The credit line: the notice's quiet footer text, one line under it. */
+.def-cc-credit {
+	flex-shrink: 0;
+	padding: 8px 16px;
+	border-top: 1px solid var(--def-cc-border);
+	background: var(--def-cc-footer-bg);
+	font-size: 11px;
+	line-height: 1.4;
+	color: var(--def-cc-text-light);
+	text-align: center;
+}
+
+.def-cc-compliance-footer + .def-cc-credit {
+	border-top: 0;
+	padding-top: 0;
+}
+
+.def-cc-credit a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.def-cc-credit a:hover {
+	text-decoration: underline;
+}
+
 /* ─── Header refresh button (v2.7.0) ───────────────────────────── */
 
 .def-cc-header-refresh svg {
