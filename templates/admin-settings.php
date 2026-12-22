@@ -684,22 +684,6 @@ $first_tab = 'branding';
 
 		<div class="widrow-ai-card">
 			<h2><?php esc_html_e( 'AI Disclosure Notice', 'widrow-ai' ); ?></h2>
-			<p class="description">
-				<?php esc_html_e( 'Show a notice in the Chat footer advising that responses are AI-generated. Recommended for transparency and required by some jurisdictions.', 'widrow-ai' ); ?>
-			</p>
-
-			<div class="widrow-ai-field widrow-ai-checkbox-field">
-				<label>
-					<input
-						type="checkbox"
-						id="widrow_ai_chat_ai_notice"
-						data-setting="widrow_ai_chat_ai_notice"
-						value="1"
-						<?php checked( $chat_settings['ai_notice'] ); ?>
-					/>
-					<?php esc_html_e( 'Show AI disclosure notice', 'widrow-ai' ); ?>
-				</label>
-			</div>
 
 			<div class="widrow-ai-field">
 				<label for="widrow_ai_chat_compliance_text"><?php esc_html_e( 'AI Disclosure Notice', 'widrow-ai' ); ?></label>
@@ -712,7 +696,7 @@ $first_tab = 'branding';
 					data-setting="widrow_ai_chat_compliance_text"
 					class="regular-text"
 					rows="4"
-					placeholder="<?php esc_attr_e( 'AI responses may be inaccurate. By using this assistant, you agree to our', 'widrow-ai' ); ?>"
+					placeholder="<?php esc_attr_e( 'By using this assistant, you agree to our', 'widrow-ai' ); ?>"
 				><?php echo esc_textarea( $chat_settings['compliance_text'] ); ?></textarea>
 				<p class="description">
 					<?php

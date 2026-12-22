@@ -1416,7 +1416,6 @@ $write = function ( $key, $value ) use ( $sa ) {
 foreach ( array(
 	'widrow_ai_logo_show_customer_chat' => '1',
 	'widrow_ai_chat_show_floating'      => '1',
-	'widrow_ai_chat_ai_notice'          => '0',
 	'widrow_ai_logo_max_height'         => '40',
 	'widrow_ai_chat_button_position'    => 'right',
 ) as $key => $unset ) {
@@ -1426,6 +1425,7 @@ foreach ( array( 'widrow_ai_chat_button_icon_id', 'widrow_ai_chat_loading_mark_i
 	assert_equals( 200, $read( $key )->get_status(), "$key is readable" );
 }
 assert_equals( array( 400, 400 ), array( $read( 'widrow_ai_logo_show_staff_ai' )->get_status(), $read( 'widrow_ai_app_icon_id' )->get_status() ), 'the Staff AI logo tick and the Web App Icon are not offered' );
+assert_equals( array( 400, 400 ), array( $read( 'widrow_ai_chat_ai_notice' )->get_status(), $write( 'widrow_ai_chat_ai_notice', '0' ) ), 'the AI notice has no switch to read or write: it is always shown' );
 
 // A value the save would quietly change is refused, so the assistant can't report one it didn't store.
 assert_equals( 200, $write( 'widrow_ai_logo_max_height', '60' ), 'logo height in range saves' );

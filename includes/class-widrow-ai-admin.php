@@ -119,10 +119,6 @@ final class Widrow_AI_Admin {
 				'type'     => 'bool',
 				'sanitize' => 'sanitize_bool_setting',
 			),
-			'widrow_ai_chat_ai_notice' => array(
-				'type'     => 'bool',
-				'sanitize' => 'sanitize_bool_setting',
-			),
 			'widrow_ai_chat_privacy_url' => array(
 				'type'     => 'string',
 				'sanitize' => 'sanitize_privacy_url',
@@ -424,9 +420,6 @@ final class Widrow_AI_Admin {
 		);
 
 		// AI Disclosure Notice settings (rendered at the bottom of the chat panel).
-		// `ai_notice` is the master toggle — when off, the footer is hidden
-		// entirely regardless of the disclosure text and link fields below.
-		$chat_settings['ai_notice']          = '0' !== get_option( 'widrow_ai_chat_ai_notice', '0' );
 		$chat_settings['privacy_url']       = get_option( 'widrow_ai_chat_privacy_url', '' );
 		// `?:` coalesce so a saved-empty-string falls back to the same default the frontend
 		// uses (see class-widrow-ai.php). `get_option()`'s default arg only fires when the
@@ -440,7 +433,7 @@ final class Widrow_AI_Admin {
 		$chat_settings['welcome_chip_2_intro']   = get_option( 'widrow_ai_chat_welcome_chip_2_intro', '' );
 		$chat_settings['welcome_chip_3']         = get_option( 'widrow_ai_chat_welcome_chip_3', '' );
 		$chat_settings['welcome_chip_3_intro']   = get_option( 'widrow_ai_chat_welcome_chip_3_intro', '' );
-		$chat_settings['compliance_text']  = get_option( 'widrow_ai_chat_compliance_text', '' ) ?: __( 'AI responses may be inaccurate. By using this assistant, you agree to our', 'widrow-ai' );
+		$chat_settings['compliance_text']  = get_option( 'widrow_ai_chat_compliance_text', '' ) ?: __( 'By using this assistant, you agree to our', 'widrow-ai' );
 
 		// Button appearance settings.
 		$button_settings = array(

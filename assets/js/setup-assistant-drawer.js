@@ -66,7 +66,6 @@
 		'chat_privacy_url': { id: 'widrow_ai_chat_privacy_url' },
 		'logo_show_customer_chat': { id: 'widrow_ai_logo_show_customer_chat', type: 'checkbox' },
 		'chat_show_floating': { id: 'widrow_ai_chat_show_floating', type: 'checkbox' },
-		'chat_ai_notice': { id: 'widrow_ai_chat_ai_notice', type: 'checkbox' },
 		'chat_button_position': { type: 'radio', name: 'widrow_ai_chat_button_position' },
 		'chat_display_mode':          { type: 'radio', name: 'widrow_ai_chat_display_mode', max_length: 10 },
 		'chat_button_icon':           { type: 'radio', name: 'widrow_ai_chat_button_icon', max_length: 10 },

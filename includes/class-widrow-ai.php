@@ -570,11 +570,8 @@ final class Widrow_AI {
 			'openingMessage'        => get_option( 'widrow_ai_chat_opening_message', '' ),
 			// WooCommerce context.
 			'wooActive'       => ( class_exists( 'WooCommerce' ) || function_exists( 'WC' ) ) ? '1' : '',
-			// AI Disclosure Notice — master toggle + link fields (rendered
-			// at the bottom of the chat panel). `aiNoticeEnabled` gates
-			// the entire footer; when off, no footer renders regardless
-			// of complianceText / privacyUrl / privacyLinkLabel.
-			'aiNoticeEnabled'  => '0' !== get_option( 'widrow_ai_chat_ai_notice', '0' ),
+			// AI Disclosure Notice — link fields (rendered at the bottom of
+			// the chat panel, after the fixed aiNoticeLine and complianceText).
 			'privacyUrl'       => get_option( 'widrow_ai_chat_privacy_url', '' ),
 			// Coalesce empty saved value to the same placeholder the admin
 			// Preview uses, so a cleared field still renders sensibly on the
@@ -592,7 +589,7 @@ final class Widrow_AI {
 			// Coalesce empty saved value to the placeholder default so a
 			// cleared field still renders the footer (matches admin Preview)
 			// instead of suppressing the whole footer at runtime.
-			'complianceText'  => get_option( 'widrow_ai_chat_compliance_text', '' ) ?: __( 'AI responses may be inaccurate. By using this assistant, you agree to our', 'widrow-ai' ),
+			'complianceText'  => get_option( 'widrow_ai_chat_compliance_text', '' ) ?: __( 'By using this assistant, you agree to our', 'widrow-ai' ),
 			// API URL for direct fetch.
 			'apiBaseUrl'      => self::get_def_api_url(),
 			// WP REST URL + nonce for same-origin calls (escalation send).
@@ -624,6 +621,15 @@ final class Widrow_AI {
 			// the filterable strings below, so a site cannot reword or remove it.
 			/* translators: %s: the employee's display name. Shown to every visitor at their first voice conversation; a site cannot change or remove it. */
 			'talkLine'        => __( 'Your voice is turned into text as %s answers you. No audio recording is kept.', 'widrow-ai' ),
+			// The AI notice's first sentence, on every chat, naming the assistant as the chat's
+			// header does. Kept out of the filterable strings below, so a site cannot reword or remove it.
+			/* translators: %s: the assistant's name as the chat shows it. The first sentence of the notice at the foot of every chat; a site cannot change or remove it. */
+			'aiNoticeLine'    => __( '%s is AI and can make mistakes.', 'widrow-ai' ),
+			/* translators: The first sentence of the notice at the foot of every chat when the assistant has no name; a site cannot change or remove it. */
+			'aiNoticeLineNoName' => __( 'This assistant is AI and can make mistakes.', 'widrow-ai' ),
+			// The Goals cookie (def_chat_ref) waits for a consent tool's yes to statistics. Return
+			// true to keep it unset on a page with no consent tool that speaks the WP Consent API.
+			'goalsCookieRequiresConsent' => (bool) apply_filters( 'widrow_ai_goals_cookie_requires_consent', false ),
 			// i18n strings.
 			'strings'         => $this->get_chat_strings(),
 		);

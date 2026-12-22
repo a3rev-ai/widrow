@@ -1310,6 +1310,7 @@
 	// page is reported — a thank-you page can be a Goal. The path only: a form plugin
 	// can put field values in the query string. widrow-ai re-issues the cookie.
 	function reportPageReached() {
+		clearChatRefWithoutConsent();
 		if (!config.wpRestUrl || !/(?:^|;\s*)def_chat_ref=orch-[0-9a-f]{16}(?:;|$)/.test(document.cookie)) {
 			return;
 		}
@@ -1321,6 +1322,15 @@
 			keepalive: true,
 		}).catch(function () {});
 	}
+
+	// The chat sets the cookie only with the visitor's consent (setChatRefCookie). It loads
+	// when the chat opens, so on every page a refused or withdrawn `statistics` clears it here.
+	function clearChatRefWithoutConsent() {
+		if (typeof window.wp_has_consent === 'function' && !window.wp_has_consent('statistics')) {
+			document.cookie = 'def_chat_ref=; Max-Age=0; Path=/; SameSite=Lax; Secure';
+		}
+	}
+	document.addEventListener('wp_listen_for_consent_change', clearChatRefWithoutConsent);
 
 	// ─── Init ───────────────────────────────────────────────────────
 

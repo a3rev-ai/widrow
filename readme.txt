@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 12.1.0
+Stable tag: 12.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,10 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 12.1.1 - 2026-12-22 =
+* Tweak - The chat always tells visitors that the assistant is AI and can make mistakes. The "Show AI disclosure notice" setting is removed; your own notice text and privacy link still follow that sentence.
+* Tweak - The cookie that links a chat to a goal (a form, an order or a page) is set only once a visitor allows statistics cookies, on sites whose cookie consent tool supports the WP Consent API.
 
 = 12.1.0 - 2026-12-22 =
 * Feature - On a free Widrow plan, a small credit line from the Widrow service shows at the foot of the chat. The service sends it; paid plans show none.

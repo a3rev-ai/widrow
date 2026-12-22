@@ -181,11 +181,31 @@
 	var USER_KEY = 'def:customer-chat:user';
 	var AUTH_STATE_KEY = 'def:auth_state';
 
+	// May the Goals cookie be set now? It is measurement, not the chat: on a page whose
+	// consent tool speaks the WP Consent API, only once the visitor allows `statistics`;
+	// on a page with none, yes, unless the site requires consent (config).
+	function goalsCookieAllowed() {
+		var hasTool = typeof window.wp_has_consent === 'function' &&
+			!!(window.wp_consent_type || window.wp_fallback_consent_type || window.waitfor_consent_hook);
+		if (!hasTool) return !config.goalsCookieRequiresConsent;
+		// A tool that sets its consent type in the browser has not answered until it has.
+		if (window.waitfor_consent_hook && typeof window.wp_consent_type === 'undefined') return false;
+		return window.wp_has_consent('statistics');
+	}
+
+	// With an id, set while allowed and cleared otherwise; with none, always cleared.
 	function setChatRefCookie(id) {
 		document.cookie = CHAT_REF_COOKIE + '=' +
-			(id ? encodeURIComponent(id) + '; Max-Age=2592000' : '; Max-Age=0') +
+			(id && goalsCookieAllowed() ? encodeURIComponent(id) + '; Max-Age=2592000' : '; Max-Age=0') +
 			'; Path=/; SameSite=Lax; Secure';
 	}
+
+	// The visitor answers, or changes their answer, after the page loaded.
+	function onConsentChange() {
+		setChatRefCookie(threadId);
+	}
+	document.addEventListener('wp_listen_for_consent_change', onConsentChange);
+	document.addEventListener('wp_consent_type_defined', onConsentChange);
 
 	function t(key) {
 		return (
@@ -724,52 +744,53 @@
 
 		panel.appendChild(composer);
 
-		// Compliance footer. Two-part structure:
-		//   1. Notice Text  (config.complianceText)  — the lead sentence
+		// Compliance footer: the AI notice, drawn on every chat. It opens with a fixed
+		// sentence naming the assistant as the header does (config.aiNoticeLine, or
+		// config.aiNoticeLineNoName when no name resolves; kept out of the strings a site
+		// can filter, so a site cannot reword or remove it), then the site's own two parts:
+		//   1. Notice Text  (config.complianceText)  — the site's lead sentence
 		//   2. Link Label   (config.privacyLinkLabel) — the trailing words
-		// The Link Label is the *trailing words* of the sentence ("…agree
-		// to our Privacy Policy"), so it has no meaning without the lead
-		// text. The footer is gated by two conditions:
-		//   - `aiNoticeEnabled` — the admin master toggle ("Show AI
-		//      disclosure notice" checkbox); when off, no footer at all.
-		//   - `complianceText` non-empty — clearing the lead text hides
-		//      the footer too, since the label alone would be a dangling
-		//      word with no surrounding context.
-		if (config.aiNoticeEnabled && config.complianceText) {
-			var footer = el('div', 'def-cc-compliance-footer');
-			var footerText = el('span', 'def-cc-compliance-text');
-			footerText.textContent = String(config.complianceText);
-			footer.appendChild(footerText);
-			var linkLabel = String(config.privacyLinkLabel || t('privacyPolicy') || '');
-			if (linkLabel) {
-				footer.appendChild(document.createTextNode(' '));
-				// Footer label renders as a clickable link whenever a
-				// safe Legal Link URL is configured, otherwise as plain
-				// text. safeLinkHref() returns '' for protocol-relative
-				// or unknown-scheme URLs that may have slipped past the
-				// PHP sanitiser, falling us through to the plain-text
-				// branch instead of attaching a bad href.
-				var safeHref = safeLinkHref(config.privacyUrl);
-				if (safeHref) {
-					var privacyLink = document.createElement('a');
-					privacyLink.setAttribute('part', 'compliance-link');
-					privacyLink.href = safeHref;
-					privacyLink.target = '_blank';
-					privacyLink.rel = 'noopener noreferrer';
-					privacyLink.textContent = linkLabel;
-					footer.appendChild(privacyLink);
-				} else {
-					var labelSpan = el('span', 'def-cc-compliance-link-label');
-					labelSpan.textContent = linkLabel;
-					footer.appendChild(labelSpan);
-				}
+		// The Link Label is the *trailing words* of the site's sentence ("…agree
+		// to our Privacy Policy"), so it is drawn only after that text: the label
+		// alone would be a dangling word with no surrounding context.
+		var footer = el('div', 'def-cc-compliance-footer');
+		var footerText = el('span', 'def-cc-compliance-text');
+		var noticeText = String(config.complianceText || '');
+		var aiName = String(config.assistantName || config.displayName || '');
+		var aiLine = aiName
+			? String(config.aiNoticeLine || '%s is AI and can make mistakes.').replace('%s', function () { return aiName; })
+			: String(config.aiNoticeLineNoName || 'This assistant is AI and can make mistakes.');
+		footerText.textContent = aiLine + (noticeText ? ' ' + noticeText : '');
+		footer.appendChild(footerText);
+		var linkLabel = noticeText ? String(config.privacyLinkLabel || t('privacyPolicy') || '') : '';
+		if (linkLabel) {
+			footer.appendChild(document.createTextNode(' '));
+			// Footer label renders as a clickable link whenever a
+			// safe Legal Link URL is configured, otherwise as plain
+			// text. safeLinkHref() returns '' for protocol-relative
+			// or unknown-scheme URLs that may have slipped past the
+			// PHP sanitiser, falling us through to the plain-text
+			// branch instead of attaching a bad href.
+			var safeHref = safeLinkHref(config.privacyUrl);
+			if (safeHref) {
+				var privacyLink = document.createElement('a');
+				privacyLink.setAttribute('part', 'compliance-link');
+				privacyLink.href = safeHref;
+				privacyLink.target = '_blank';
+				privacyLink.rel = 'noopener noreferrer';
+				privacyLink.textContent = linkLabel;
+				footer.appendChild(privacyLink);
+			} else {
+				var labelSpan = el('span', 'def-cc-compliance-link-label');
+				labelSpan.textContent = linkLabel;
+				footer.appendChild(labelSpan);
 			}
-			panel.appendChild(footer);
 		}
+		panel.appendChild(footer);
 
 		// The credit line: drawn only when the platform sends one ({text, url}),
-		// whatever the notice setting, below the notice. Its words and link are
-		// the platform's; the plugin holds no copy of them.
+		// below the notice. Its words and link are the platform's; the plugin
+		// holds no copy of them.
 		var credit = config.credit;
 		if (credit && typeof credit.text === 'string' && credit.text &&
 			typeof credit.url === 'string' && credit.url.indexOf('https://') === 0) {
