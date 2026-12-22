@@ -100,6 +100,10 @@ final class Widrow_AI {
 		// Add settings link to plugin action links.
 		add_filter( 'plugin_action_links_' . plugin_basename( WIDROW_AI_PLUGIN_DIR . 'widrow-ai.php' ), array( $this, 'add_settings_link' ) );
 
+		// Declare to the WP Consent API that this plugin follows it (the Goals cookie waits for
+		// statistics consent). Only the API reads this filter; without it, nothing does.
+		add_filter( 'wp_consent_api_registered_' . plugin_basename( WIDROW_AI_PLUGIN_DIR . 'widrow-ai.php' ), '__return_true' );
+
 		// Check for version upgrade (D-II capabilities).
 		add_action( 'admin_init', array( __CLASS__, 'maybe_upgrade' ) );
 	}

@@ -1800,6 +1800,12 @@ $response = $sa->rest_update_setting( $request );
 assert_equals( 200, $response->get_status(), 'no-sanitiser-configured still saves — the split did not over-refuse' );
 assert_equals( 'Plain Name', get_option( 'widrow_ai_display_name', '' ), 'and the value is stored' );
 
+// ── The AI notice preview's first sentence (12.1.1) ─────────────────────
+echo "\n[AI notice] The settings preview opens with the sentence the chat draws\n";
+assert_equals( 'Example Shop is AI and can make mistakes.', Widrow_AI_Admin::ai_notice_line( 'Example Shop' ), 'the preview names the assistant by the site\'s branding name' );
+assert_equals( 'This assistant is AI and can make mistakes.', Widrow_AI_Admin::ai_notice_line( '' ), 'no name: the no-name sentence' );
+assert_equals( '100%s & <b>Co</b> is AI and can make mistakes.', Widrow_AI_Admin::ai_notice_line( '100%s & <b>Co</b>' ), 'a name is placed as given, for the template to escape' );
+
 // ── Summary ─────────────────────────────────────────────────────────────
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );

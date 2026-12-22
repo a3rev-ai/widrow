@@ -767,6 +767,21 @@ final class Widrow_AI_Admin {
 	}
 
 	/**
+	 * The AI notice's first sentence as the chat draws it, for the settings preview.
+	 *
+	 * @param string $name The assistant's name; '' for the no-name form.
+	 * @return string The sentence, unescaped.
+	 */
+	public static function ai_notice_line( string $name ): string {
+		if ( '' === $name ) {
+			/* translators: The first sentence of the notice at the foot of every chat when the assistant has no name; a site cannot change or remove it. */
+			return __( 'This assistant is AI and can make mistakes.', 'widrow-ai' );
+		}
+		/* translators: %s: the assistant's name as the chat shows it. The first sentence of the notice at the foot of every chat; a site cannot change or remove it. */
+		return sprintf( __( '%s is AI and can make mistakes.', 'widrow-ai' ), $name );
+	}
+
+	/**
 	 * Sanitize display name.
 	 *
 	 * No truncation, and since 5.7.11 no length bound anywhere — the REST
