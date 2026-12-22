@@ -33,7 +33,7 @@ function check(label, cond) {
 		'<input type="hidden" id="widrow_ai_chat_loading_mark_id"><input type="url" id="widrow_ai_chat_privacy_url">' +
 		'<input type="number" id="widrow_ai_logo_max_height">' +
 		'<input type="checkbox" id="widrow_ai_logo_show_customer_chat">' +
-		'<input type="checkbox" id="widrow_ai_chat_show_floating"><input type="checkbox" id="widrow_ai_chat_ai_notice">' +
+		'<input type="checkbox" id="widrow_ai_chat_show_floating">' +
 		'<input type="radio" name="widrow_ai_chat_button_position" value="right" checked>' +
 		'<input type="radio" name="widrow_ai_chat_button_position" value="left">' +
 		'</body></html>', { url: 'https://site.test/wp-admin/', runScripts: 'outside-only', pretendToBeVisual: true });
@@ -65,10 +65,11 @@ function check(label, cond) {
 		w.__sam.handleUpdateField({ field: key, value });
 		check(key + ' takes the new value', field(key).value === value);
 	}
-	for (const key of ['logo_show_customer_chat', 'chat_show_floating', 'chat_ai_notice']) {
+	for (const key of ['logo_show_customer_chat', 'chat_show_floating']) {
 		w.__sam.handleUpdateField({ field: key, value: '1' });
 		check(key + ' is ticked', field(key).checked === true);
 	}
+	check('the AI notice has no switch the drawer can set', !/chat_ai_notice/.test(SRC));
 	w.__sam.handleUpdateField({ field: 'chat_button_position', value: 'left' });
 	check('chat_button_position moves to left',
 		w.document.querySelector('input[name="widrow_ai_chat_button_position"]:checked').value === 'left');

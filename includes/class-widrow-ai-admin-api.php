@@ -332,13 +332,6 @@ final class Widrow_AI_Admin_API {
 			'default'   => '1',
 			'read_mode' => 'value',
 		),
-		'widrow_ai_chat_ai_notice' => array(
-			'type'      => 'boolean',
-			'validate'  => 'validate_boolean',
-			'sanitize'  => array( 'Widrow_AI_Admin', 'sanitize_bool_setting' ),
-			'default'   => '0',
-			'read_mode' => 'value',
-		),
 		'widrow_ai_logo_max_height' => array(
 			'type'      => 'integer',
 			'validate'  => 'validate_logo_max_height',
@@ -883,7 +876,6 @@ final class Widrow_AI_Admin_API {
 			'widrow_ai_logo_show_customer_chat' => 'branding',
 			'widrow_ai_logo_max_height' => 'branding',
 			'widrow_ai_chat_show_floating' => 'chat-settings',
-			'widrow_ai_chat_ai_notice' => 'chat-settings',
 			'widrow_ai_chat_button_icon_id' => 'chat-settings',
 			'widrow_ai_chat_loading_mark_id' => 'chat-settings',
 			'widrow_ai_chat_button_position' => 'chat-settings',

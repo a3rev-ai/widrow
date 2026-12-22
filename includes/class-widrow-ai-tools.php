@@ -460,6 +460,16 @@ final class Widrow_AI_Tools {
 	}
 
 	/**
+	 * The service's name for the assistant when the identity cache already holds one,
+	 * else ''. Never fetches: for the settings page's preview.
+	 */
+	public static function get_cached_customer_assistant_name(): string {
+		$cached = get_transient( 'widrow_ai_customer_assistant_name' );
+		$name   = is_array( $cached ) ? ( $cached['name'] ?? '' ) : $cached;
+		return is_string( $name ) ? $name : '';
+	}
+
+	/**
 	 * The line DEF asks the Customer Chat to show at its foot, as DEF sent it, or
 	 * null for none. DEF decides whether there is one and sends its words and its
 	 * link; the plugin holds no copy of either. Rides the same fetch and cache as

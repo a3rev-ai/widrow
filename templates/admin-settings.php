@@ -684,22 +684,6 @@ $first_tab = 'branding';
 
 		<div class="widrow-ai-card">
 			<h2><?php esc_html_e( 'AI Disclosure Notice', 'widrow-ai' ); ?></h2>
-			<p class="description">
-				<?php esc_html_e( 'Show a notice in the Chat footer advising that responses are AI-generated. Recommended for transparency and required by some jurisdictions.', 'widrow-ai' ); ?>
-			</p>
-
-			<div class="widrow-ai-field widrow-ai-checkbox-field">
-				<label>
-					<input
-						type="checkbox"
-						id="widrow_ai_chat_ai_notice"
-						data-setting="widrow_ai_chat_ai_notice"
-						value="1"
-						<?php checked( $chat_settings['ai_notice'] ); ?>
-					/>
-					<?php esc_html_e( 'Show AI disclosure notice', 'widrow-ai' ); ?>
-				</label>
-			</div>
 
 			<div class="widrow-ai-field">
 				<label for="widrow_ai_chat_compliance_text"><?php esc_html_e( 'AI Disclosure Notice', 'widrow-ai' ); ?></label>
@@ -712,7 +696,7 @@ $first_tab = 'branding';
 					data-setting="widrow_ai_chat_compliance_text"
 					class="regular-text"
 					rows="4"
-					placeholder="<?php esc_attr_e( 'AI responses may be inaccurate. By using this assistant, you agree to our', 'widrow-ai' ); ?>"
+					placeholder="<?php esc_attr_e( 'By using this assistant, you agree to our', 'widrow-ai' ); ?>"
 				><?php echo esc_textarea( $chat_settings['compliance_text'] ); ?></textarea>
 				<p class="description">
 					<?php
@@ -757,6 +741,7 @@ $first_tab = 'branding';
 			<div id="widrow-ai-ai-notice-preview" class="widrow-ai-notice widrow-ai-notice-info">
 				<p>
 					<strong><?php esc_html_e( 'Preview:', 'widrow-ai' ); ?></strong>
+					<span class="widrow-ai-ai-notice-line"><?php echo esc_html( Widrow_AI_Admin::ai_notice_line( Widrow_AI_Tools::get_cached_customer_assistant_name() ?: (string) $branding['display_name'] ) ); ?></span>
 					<?php echo esc_html( $chat_settings['compliance_text'] ); ?>
 					<?php if ( $chat_settings['privacy_url'] ) : ?>
 						<a href="<?php echo esc_url( $chat_settings['privacy_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $chat_settings['privacy_link_label'] ); ?></a>

@@ -119,10 +119,6 @@ final class Widrow_AI_Admin {
 				'type'     => 'bool',
 				'sanitize' => 'sanitize_bool_setting',
 			),
-			'widrow_ai_chat_ai_notice' => array(
-				'type'     => 'bool',
-				'sanitize' => 'sanitize_bool_setting',
-			),
 			'widrow_ai_chat_privacy_url' => array(
 				'type'     => 'string',
 				'sanitize' => 'sanitize_privacy_url',
@@ -424,9 +420,6 @@ final class Widrow_AI_Admin {
 		);
 
 		// AI Disclosure Notice settings (rendered at the bottom of the chat panel).
-		// `ai_notice` is the master toggle — when off, the footer is hidden
-		// entirely regardless of the disclosure text and link fields below.
-		$chat_settings['ai_notice']          = '0' !== get_option( 'widrow_ai_chat_ai_notice', '0' );
 		$chat_settings['privacy_url']       = get_option( 'widrow_ai_chat_privacy_url', '' );
 		// `?:` coalesce so a saved-empty-string falls back to the same default the frontend
 		// uses (see class-widrow-ai.php). `get_option()`'s default arg only fires when the
@@ -440,7 +433,7 @@ final class Widrow_AI_Admin {
 		$chat_settings['welcome_chip_2_intro']   = get_option( 'widrow_ai_chat_welcome_chip_2_intro', '' );
 		$chat_settings['welcome_chip_3']         = get_option( 'widrow_ai_chat_welcome_chip_3', '' );
 		$chat_settings['welcome_chip_3_intro']   = get_option( 'widrow_ai_chat_welcome_chip_3_intro', '' );
-		$chat_settings['compliance_text']  = get_option( 'widrow_ai_chat_compliance_text', '' ) ?: __( 'AI responses may be inaccurate. By using this assistant, you agree to our', 'widrow-ai' );
+		$chat_settings['compliance_text']  = self::chat_compliance_text();
 
 		// Button appearance settings.
 		$button_settings = array(
@@ -771,6 +764,35 @@ final class Widrow_AI_Admin {
 			return 0;
 		}
 		return $id;
+	}
+
+	/**
+	 * The AI notice's first sentence as the chat draws it, for the settings preview.
+	 *
+	 * @param string $name The assistant's name; '' for the no-name form.
+	 * @return string The sentence, unescaped.
+	 */
+	public static function ai_notice_line( string $name ): string {
+		if ( '' === $name ) {
+			/* translators: The first sentence of the notice at the foot of every chat when the assistant has no name; a site cannot change or remove it. */
+			return __( 'This assistant is AI and can make mistakes.', 'widrow-ai' );
+		}
+		/* translators: %s: the assistant's name as the chat shows it. The first sentence of the notice at the foot of every chat; a site cannot change or remove it. */
+		return sprintf( __( '%s is AI and can make mistakes.', 'widrow-ai' ), $name );
+	}
+
+	/**
+	 * The site's own AI notice text, or the default when it has none. The settings page
+	 * once saved the old default into the field, so that text is read as not set.
+	 *
+	 * @return string The notice text, unescaped.
+	 */
+	public static function chat_compliance_text(): string {
+		$text = (string) get_option( 'widrow_ai_chat_compliance_text', '' );
+		if ( '' === trim( $text ) || 'AI responses may be inaccurate. By using this assistant, you agree to our' === trim( $text ) ) {
+			return __( 'By using this assistant, you agree to our', 'widrow-ai' );
+		}
+		return $text;
 	}
 
 	/**

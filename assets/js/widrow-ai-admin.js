@@ -211,10 +211,10 @@
 
 	// Rebuilds the AI Disclosure Notice preview block from the current
 	// form values. Mirrors the chat widget's footer-render logic:
-	//   - checkbox off ⇒ render a muted "disabled" stub
-	//   - checkbox on + non-empty disclosure text ⇒ render text + label
+	//   - the fixed first sentence, then
+	//   - non-empty disclosure text ⇒ render text + label
 	//     (label as link if URL set, plain text otherwise)
-	//   - checkbox on + empty text + empty label ⇒ fall back to placeholder
+	//   - empty text + empty label ⇒ fall back to placeholder
 	//     defaults so the preview always shows what the chat will render
 	// The preview is rebuilt via DOM APIs (createElement / textContent)
 	// — never innerHTML on user-supplied strings — so admin-entered text
@@ -227,10 +227,11 @@
 		var p = preview.querySelector('p');
 		if (!p) return;
 
-		var checkbox = document.getElementById('widrow_ai_chat_ai_notice');
 		var textInput = document.getElementById('widrow_ai_chat_compliance_text');
 		var labelInput = document.getElementById('widrow_ai_chat_privacy_link_label');
 		var urlInput = document.getElementById('widrow_ai_chat_privacy_url');
+		// The chat's fixed first sentence, drawn by the page; nothing on this tab changes it.
+		var aiLine = p.querySelector('.widrow-ai-ai-notice-line');
 
 		// Clear preview, keep the leading "Preview:" strong tag.
 		while (p.firstChild) {
@@ -240,13 +241,9 @@
 		heading.textContent = 'Preview:';
 		p.appendChild(heading);
 		p.appendChild(document.createTextNode(' '));
-
-		// Checkbox off → muted disabled state, mirrors actual chat (no footer).
-		if (checkbox && !checkbox.checked) {
-			var disabled = document.createElement('em');
-			disabled.textContent = 'Notice disabled — not shown in chat.';
-			p.appendChild(disabled);
-			return;
+		if (aiLine) {
+			p.appendChild(aiLine);
+			p.appendChild(document.createTextNode(' '));
 		}
 
 		// Compose text + label, falling back to placeholders so preview

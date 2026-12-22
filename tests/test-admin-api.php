@@ -1416,7 +1416,6 @@ $write = function ( $key, $value ) use ( $sa ) {
 foreach ( array(
 	'widrow_ai_logo_show_customer_chat' => '1',
 	'widrow_ai_chat_show_floating'      => '1',
-	'widrow_ai_chat_ai_notice'          => '0',
 	'widrow_ai_logo_max_height'         => '40',
 	'widrow_ai_chat_button_position'    => 'right',
 ) as $key => $unset ) {
@@ -1426,6 +1425,7 @@ foreach ( array( 'widrow_ai_chat_button_icon_id', 'widrow_ai_chat_loading_mark_i
 	assert_equals( 200, $read( $key )->get_status(), "$key is readable" );
 }
 assert_equals( array( 400, 400 ), array( $read( 'widrow_ai_logo_show_staff_ai' )->get_status(), $read( 'widrow_ai_app_icon_id' )->get_status() ), 'the Staff AI logo tick and the Web App Icon are not offered' );
+assert_equals( array( 400, 400 ), array( $read( 'widrow_ai_chat_ai_notice' )->get_status(), $write( 'widrow_ai_chat_ai_notice', '0' ) ), 'the AI notice has no switch to read or write: it is always shown' );
 
 // A value the save would quietly change is refused, so the assistant can't report one it didn't store.
 assert_equals( 200, $write( 'widrow_ai_logo_max_height', '60' ), 'logo height in range saves' );
@@ -1799,6 +1799,27 @@ $request->set_body_params( array( 'value' => 'Plain Name' ) );
 $response = $sa->rest_update_setting( $request );
 assert_equals( 200, $response->get_status(), 'no-sanitiser-configured still saves — the split did not over-refuse' );
 assert_equals( 'Plain Name', get_option( 'widrow_ai_display_name', '' ), 'and the value is stored' );
+
+// ── The AI notice preview's first sentence (12.1.1) ─────────────────────
+echo "\n[AI notice] The settings preview opens with the sentence the chat draws\n";
+assert_equals( 'Example Shop is AI and can make mistakes.', Widrow_AI_Admin::ai_notice_line( 'Example Shop' ), 'the preview names the assistant by the site\'s branding name' );
+assert_equals( 'This assistant is AI and can make mistakes.', Widrow_AI_Admin::ai_notice_line( '' ), 'no name: the no-name sentence' );
+assert_equals( '100%s & <b>Co</b> is AI and can make mistakes.', Widrow_AI_Admin::ai_notice_line( '100%s & <b>Co</b>' ), 'a name is placed as given, for the template to escape' );
+
+echo "\n[AI notice] The site's notice text: the old default stored is read as not set\n";
+$new_default = 'By using this assistant, you agree to our';
+unset( $GLOBALS['_wp_test_options']['widrow_ai_chat_compliance_text'] );
+assert_equals( $new_default, Widrow_AI_Admin::chat_compliance_text(), 'never set: the new default' );
+update_option( 'widrow_ai_chat_compliance_text', '' );
+assert_equals( $new_default, Widrow_AI_Admin::chat_compliance_text(), 'saved empty: the new default' );
+update_option( 'widrow_ai_chat_compliance_text', 'AI responses may be inaccurate. By using this assistant, you agree to our' );
+assert_equals( $new_default, Widrow_AI_Admin::chat_compliance_text(), 'the old default the settings page saved: the new default, so the line does not say it twice' );
+update_option( 'widrow_ai_chat_compliance_text', 'AI responses may be inaccurate. By chatting you accept our' );
+assert_equals( 'AI responses may be inaccurate. By chatting you accept our', Widrow_AI_Admin::chat_compliance_text(), 'a text the site wrote: exactly as stored' );
+foreach ( array( 'includes/class-widrow-ai.php' => "'complianceText'  => Widrow_AI_Admin::chat_compliance_text()", 'includes/class-widrow-ai-admin.php' => "\$chat_settings['compliance_text']  = self::chat_compliance_text()" ) as $file => $use ) {
+	assert_true( false !== strpos( (string) file_get_contents( WIDROW_AI_PLUGIN_DIR . $file ), $use ), "$file takes the notice text from the one resolver" );
+}
+unset( $GLOBALS['_wp_test_options']['widrow_ai_chat_compliance_text'] );
 
 // ── Summary ─────────────────────────────────────────────────────────────
 echo "\n$pass passed, $fail failed\n";
