@@ -1,6 +1,6 @@
 /*
  * Customer Chat opening message - behavioural harness (v8.6.0), 6 checks;
- * and the panel's values read at open (v12.1.4), #7-12.
+ * and the panel's values read at open (v12.1.4), #7-13.
  *
  * Runs the SHIPPED renderOpeningMessage() block (extracted by marker from
  * assets/js/widrow-ai-customer-chat.js) inside jsdom over a fake of its closure.
@@ -9,7 +9,7 @@
  * as text with its line breaks; markup in it stays literal; blank or missing
  * keeps the built-in greeting with the assistant's name and the visitor's.
  *
- * #7-12 run the SHIPPED loader and chat module, whole, on a page carrying OLD values
+ * #7-13 run the SHIPPED loader and chat module, whole, on a page carrying OLD values
  * (as a cached page does): opened from the launcher, the panel shows what the site's
  * chat/config answers; a failed, unreadable or slow answer leaves the page's values.
  */
@@ -125,6 +125,10 @@ function check(n, label, cond, detail) {
   if (late) late({ ok: true, status: 200, json: () => Promise.resolve(NEW) });
   await new Promise(r => setTimeout(r, 20));
   check(12, 'an answer after that changes nothing', h.shown() === AS_PAGE && h.w.WidrowAI.assistantName === 'Old Name', h.shown());
+
+  h = await open(answer(200, { displayName: 'New Shop', openingMessage: 'New hello' }));
+  check(13, "an answer with no name and no credit in it (the service did not answer the site) keeps the page's",
+    h.shown() === 'Old Name|New hello|Old credit|Old label', h.shown());
 
   console.log('Customer Chat opening message harness');
   console.log(results.join('\n'));

@@ -157,10 +157,15 @@ final class Widrow_AI_Tools {
 	 */
 	public static function rest_chat_config(): \WP_REST_Response {
 		do_action( 'litespeed_control_set_nocache', 'Widrow AI chat settings' );
+		$values = \Widrow_AI::instance()->get_chat_panel_values();
+		// Connected but no name: the service did not answer, so the page's name and credit stand.
+		if ( '' === $values['assistantName'] && ! empty( \Widrow_AI_Encryption::get_secret( 'widrow_ai_api_key' ) ) ) {
+			unset( $values['assistantName'], $values['credit'] );
+		}
 		$values = array_map(
 			// As wp_localize_script() does for the page, so both show a name the same way.
 			static fn( $value ) => is_string( $value ) ? html_entity_decode( $value, ENT_QUOTES, 'UTF-8' ) : $value,
-			\Widrow_AI::instance()->get_chat_panel_values()
+			$values
 		);
 		$response = new \WP_REST_Response( $values, 200 );
 		$response->set_headers( array( 'Cache-Control' => 'no-store' ) );
