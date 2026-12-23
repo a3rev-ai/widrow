@@ -260,6 +260,14 @@ foreach ( array( "https://$host/t/shop", "https://partner.$host/t/shop-2" ) as $
 	check_same( $portal, portal_button(), 'after disconnect the button opens the portal address' );
 }
 
+foreach ( array( 'no address' => array(), 'an invalid address' => array( 'portal_url' => 'https://other.example/t/shop' ) ) as $label => $sent ) {
+	fresh_site();
+	connect( array( 'portal_url' => "https://partner.$host/t/previous" ) );
+	connect( $sent );
+	check_same( false, get_option( $option ), "a new connection with $label holds none" );
+	check_same( $portal, portal_button(), "a new connection with $label: the button opens the portal address" );
+}
+
 // A development site points DEF_DEFHO_URL at an http portal: that scheme is then the one accepted.
 define( 'DEF_DEFHO_URL', 'http://portal.test:5173' );
 foreach ( array( 'http://partner.portal.test:5173/t/shop' => true, 'https://partner.portal.test/t/shop' => false ) as $url => $kept ) {

@@ -113,13 +113,15 @@ final class Widrow_AI_OAuth {
 	}
 
 	/**
-	 * Store the Tenant Portal address received at connection. An admin will click
-	 * it, so only an address on the portal's own host (or a subdomain of it), with
-	 * the portal's own scheme, is kept; anything else is ignored.
+	 * Store the Tenant Portal address received at connection, in place of the
+	 * previous connection's. An admin will click it, so only an address on the
+	 * portal's own host (or a subdomain of it), with the portal's own scheme, is
+	 * stored; with anything else none is held.
 	 *
 	 * @param mixed $value The received value.
 	 */
 	private static function store_tenant_portal_url( $value ): void {
+		delete_option( self::OPTION_TENANT_PORTAL_URL );
 		if ( ! is_string( $value ) ) {
 			return;
 		}

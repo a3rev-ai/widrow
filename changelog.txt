@@ -2,7 +2,7 @@
 
 = 12.1.2 - 2026/12/24 =
 * Fix - A contact email set through the Setup Assistant now takes effect: the Contact Form tab shows it and visitors' contact requests are sent to it. An address you gave the Setup Assistant before this update takes effect too.
-* Fix - "Open Tenant Portal" on the Connection tab opens your own Tenant Portal.
+* Fix - "Open Tenant Portal" on the Connection tab opens your own Tenant Portal. A site that is already connected opens it after it is disconnected and connected again.
 
 = 12.1.1 - 2026/12/22 =
 * Tweak - The chat always tells visitors that the assistant is AI and can make mistakes. The "Show AI disclosure notice" setting is removed; your own notice text and privacy link still follow that sentence.
