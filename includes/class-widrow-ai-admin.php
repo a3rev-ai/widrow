@@ -719,6 +719,7 @@ final class Widrow_AI_Admin {
 
 		// Clear cached connection test.
 		delete_transient( 'widrow_ai_connection_test' );
+		Widrow_AI_Tools::forget_customer_identity();
 
 		wp_send_json_success( array(
 			'message' => __( 'Connection saved. Use Test Connection to verify.', 'widrow-ai' ),

@@ -127,6 +127,17 @@ final class Widrow_AI_Routes {
 			)
 		);
 
+		// Customer Chat — what the panel shows, read when the chat is opened (12.1.4).
+		register_rest_route(
+			WIDROW_AI_API_NAME_SPACE,
+			'/chat/config',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => array( 'Widrow_AI_Tools', 'rest_chat_config' ),
+			)
+		);
+
 		// Customer Chat BFF proxy — a dictated clip to text (11.6.0); anyone's, as /chat/stream is.
 		register_rest_route(
 			WIDROW_AI_API_NAME_SPACE,

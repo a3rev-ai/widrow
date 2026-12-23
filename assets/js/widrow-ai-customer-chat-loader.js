@@ -14,6 +14,8 @@
 	var HOST_ID = 'def-customer-chat-host';
 	var STORAGE_KEY = 'def:customer-chat:state';
 	var HIDE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+	// How long an opened chat waits for the site's current values before using the page's.
+	var PANEL_CONFIG_WAIT_MS = 3000;
 
 	// ─── Config ─────────────────────────────────────────────────────
 
@@ -1019,12 +1021,34 @@
 
 	// ─── Lazy load chat module ──────────────────────────────────────
 
+	// What the panel shows, as the site has it now: this page may be an old cached copy.
+	// Resolves to null, and the page's own values stand, on any failure or no answer in time.
+	function fetchPanelConfig() {
+		if (!config.wpRestUrl) return Promise.resolve(null);
+		// No nonce on purpose: a public read, and a cached page's stale nonce would 403 it.
+		var answer = fetch(config.wpRestUrl + 'chat/config')
+			.then(function (res) {
+				return res.status === 200 ? res.json() : null;
+			})
+			.then(function (data) {
+				return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+			})
+			.catch(function () {
+				return null;
+			});
+		var timeout = new Promise(function (resolve) {
+			setTimeout(resolve, PANEL_CONFIG_WAIT_MS);
+		});
+		return Promise.race([answer, timeout]);
+	}
+
 	function loadChatModule() {
 		if (!config.chatModuleUrl) {
 			return;
 		}
 
 		moduleLoading = true;
+		var panelConfig = fetchPanelConfig();
 
 		// Inject full chat CSS into shadow root.
 		if (config.chatStyleUrl) {
@@ -1061,16 +1085,19 @@
 				loadScript(config.productCardsScriptUrl, function () {
 					loadScript(config.voiceModuleUrl, function () {
 						loadScript(config.chatModuleUrl, function () {
-							moduleLoading = false;
-							moduleLoaded = true;
+							panelConfig.then(function (current) {
+								Object.assign(config, current);
+								moduleLoading = false;
+								moduleLoaded = true;
 
-							if (
-								window.DEFCustomerChat &&
-								typeof window.DEFCustomerChat.init === 'function'
-							) {
-								window.DEFCustomerChat.init(shadowRoot, config);
-							}
-							flushPendingPrompt();
+								if (
+									window.DEFCustomerChat &&
+									typeof window.DEFCustomerChat.init === 'function'
+								) {
+									window.DEFCustomerChat.init(shadowRoot, config);
+								}
+								flushPendingPrompt();
+							});
 						});
 					});
 				});

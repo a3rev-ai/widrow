@@ -555,6 +555,7 @@ final class Widrow_AI_OAuth {
 
 		// Clear cached connection test result.
 		delete_transient( 'widrow_ai_connection_test' );
+		Widrow_AI_Tools::forget_customer_identity();
 
 		// Clear the salt-rotation credential error — reconnect just rewrote both
 		// secrets with the current salts, so the "keys changed" banner is stale
@@ -598,6 +599,7 @@ final class Widrow_AI_OAuth {
 
 		// Clear cached data.
 		delete_transient( 'widrow_ai_connection_test' );
+		Widrow_AI_Tools::forget_customer_identity();
 		delete_transient( Widrow_AI_Encryption::TRANSIENT_ENCRYPTION_ERROR );
 
 		wp_send_json_success( array(
