@@ -36,7 +36,7 @@ Digital Employees are AI agents that work alongside your team. They understand y
 
 This plugin is the bridge between WordPress and the Digital Employee Framework (DEF) backend. All AI logic, tool execution, employee orchestration, and governance enforcement happen server-side. WordPress provides the UI surface and authentication context.
 
-1. Start free by yourself: go to step 2, then press **Start free or connect** on the Connection tab. There is nothing to pay and no card. For a paid plan, a Widrow partner sets up your tenancy in the Partner Portal at [defho.ai](https://defho.ai/) and invites you to your Tenant Portal
+1. Start free by yourself: install and activate the plugin, then press **Start free or connect** on the Connection tab. There is nothing to pay and no card. For a paid plan, a Widrow partner sets up your tenancy in the Partner Portal at [defho.ai](https://defho.ai/) and invites you to your Tenant Portal
 2. Install this plugin on your WordPress site
 3. Connect — One-Click Connect from your Tenant Portal, or enter credentials manually
 4. The Setup Assistant guides you through the rest

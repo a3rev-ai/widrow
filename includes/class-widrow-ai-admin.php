@@ -732,7 +732,7 @@ final class Widrow_AI_Admin {
 		switch ( $status['state'] ?? '' ) {
 			case 'reading':
 				/* translators: %d: how many items have been read. */
-				$text = $done > 0 ? sprintf( __( 'Reading your website… %d items so far.', 'widrow-ai' ), $done ) : __( 'Reading your website…', 'widrow-ai' );
+				$text = $done > 0 ? sprintf( _n( 'Reading your website… %d item so far.', 'Reading your website… %d items so far.', $done, 'widrow-ai' ), $done ) : __( 'Reading your website…', 'widrow-ai' );
 				break;
 			case 'ready':
 				$counts    = self::read_counts( (array) ( $status['items_by_type'] ?? array() ) );
@@ -783,8 +783,12 @@ final class Widrow_AI_Admin {
 		foreach ( $by_type as $type => $count ) {
 			if ( (int) $count > 0 ) {
 				$object = get_post_type_object( (string) $type );
-				// "Case Studies" reads "case studies"; "FAQs" stays as it is.
-				$label   = $object ? preg_replace_callback( '/\b[A-Z][a-z]+/', fn( $m ) => strtolower( $m[0] ), $object->labels->name ) : (string) $type;
+				$label  = (string) $type;
+				if ( $object ) {
+					$label = 1 === (int) $count ? $object->labels->singular_name : $object->labels->name;
+					// "Case Studies" reads "case studies"; "FAQs" and "WooCommerce" stay as they are.
+					$label = preg_replace_callback( '/\b[A-Z][a-z]+\b/', fn( $m ) => strtolower( $m[0] ), $label );
+				}
 				$parts[] = (int) $count . ' ' . $label;
 			}
 		}

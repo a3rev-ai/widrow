@@ -75,7 +75,7 @@ An intelligent configuration agent that lives in your wp-admin settings. Guides 
 
 - WordPress 6.2+
 - PHP 8.0+
-- A tenancy on the Digital Employee Framework, set up for you by a Widrow partner (A3REV Software or another partner) in the Partner Portal at [defho.ai](https://defho.ai/)
+- A tenancy on the Digital Employee Framework: start one free by yourself from the Connection tab once the plugin is active, or have a Widrow partner (A3REV Software or another partner) set up a paid plan at [defho.ai](https://defho.ai/)
 
 ## Installation
 
@@ -100,12 +100,12 @@ Every release carries a dated entry in plain words in [changelog.txt](changelog.
 
 ## Getting Started
 
-1. **Your partner sets up your tenancy** — a Widrow partner (A3REV Software or another) creates it in the Partner Portal at [defho.ai](https://defho.ai/) and invites you to your Tenant Portal. There is no self-serve sign-up.
+1. **Start free, or have a partner set you up** — press **Start free or connect** on the Connection tab once the plugin is installed and active (nothing to pay and no card; not available in every country). For a paid plan, a Widrow partner (A3REV Software or another) creates your tenancy in the Partner Portal at [defho.ai](https://defho.ai/) and invites you to your Tenant Portal.
 2. **Install** the plugin on your WordPress site
 3. **Connect** — One-Click Connect from your Tenant Portal (or enter credentials manually on the Connection tab)
 4. **Configure** — Sam, the Setup Assistant, guides you through branding, chat settings, and user roles
 
-Once connected, Customer Chat is available on your frontend and Staff AI is available in your Tenant Portal.
+Once connected, Customer Chat is available on your frontend; on a paid plan, Staff AI is available in your Tenant Portal.
 
 ## How the four surfaces connect
 

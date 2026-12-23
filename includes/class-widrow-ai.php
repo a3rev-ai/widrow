@@ -257,7 +257,9 @@ final class Widrow_AI {
 		}
 		delete_option( 'widrow_ai_activated_by' );
 		$is_connected = ! empty( get_option( 'widrow_ai_staff_ai_api_url', '' ) ) && (int) get_option( 'widrow_ai_conn_config_revision', 0 ) > 0;
-		if ( $is_connected || is_network_admin() || ! current_user_can( 'widrow_admin_access' ) ) {
+		// `error`: WordPress is showing its own warning about the activation.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( $is_connected || isset( $_GET['error'] ) || is_network_admin() || ! current_user_can( 'widrow_admin_access' ) ) {
 			return;
 		}
 		wp_safe_redirect( admin_url( 'admin.php?page=widrow-ai#connection' ) );

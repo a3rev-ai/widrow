@@ -117,8 +117,15 @@ function wp_remote_get( string $url, array $args = array() ) {
 function wp_remote_retrieve_response_code( $r ) { return is_array( $r ) ? $r['code'] : ''; }
 function wp_remote_retrieve_body( $r ): string { return is_array( $r ) ? $r['body'] : ''; }
 function get_post_type_object( string $type ) {
-	$names = array( 'page' => 'Pages', 'product' => 'Products', 'post' => 'Posts', 'faq' => 'FAQs', 'case' => 'Case Studies' );
-	return isset( $names[ $type ] ) ? (object) array( 'labels' => (object) array( 'name' => $names[ $type ] ) ) : null;
+	$names = array(
+		'page'    => array( 'Pages', 'Page' ),
+		'product' => array( 'Products', 'Product' ),
+		'post'    => array( 'Posts', 'Post' ),
+		'faq'     => array( 'FAQs', 'FAQ' ),
+		'case'    => array( 'Case Studies', 'Case Study' ),
+		'woo'     => array( 'WooCommerce Products', 'WooCommerce Product' ),
+	);
+	return isset( $names[ $type ] ) ? (object) array( 'labels' => (object) array( 'name' => $names[ $type ][0], 'singular_name' => $names[ $type ][1] ) ) : null;
 }
 function rest_url( string $path = '' ): string { return 'https://site.example/wp-json/' . $path; }
 function admin_url( string $path = '' ): string { return 'https://site.example/wp-admin/' . $path; }
@@ -132,6 +139,7 @@ function wp_date( ...$args ): string { return 'a date'; }
 function checked( $a, $b = true, $echo = true ): void {}
 function selected( $a, $b = true, $echo = true ): void {}
 function __( string $t, string $d = '' ): string { return $t; }
+function _n( string $one, string $many, int $n, string $d = '' ): string { return 1 === $n ? $one : $many; }
 function esc_html( $t ): string { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
 function esc_attr( $t ): string { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
 function esc_textarea( $t ): string { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
@@ -245,6 +253,13 @@ check_same( null, next_page(), 'a person who may not manage the plugin: no redir
 $can = true;
 check_same( null, next_page(), 'nor later' );
 
+site( false );
+activate();
+$_GET = array( 'error' => 'true', 'charsout' => '12' );
+check_same( null, next_page(), "WordPress's own warning about the activation stays on screen: no redirect" );
+$_GET = array();
+check_same( null, next_page(), 'nor after it' );
+
 site( true );
 activate();
 check_same( null, next_page(), 'a site already connected: no redirect' );
@@ -271,7 +286,7 @@ check_same( 'connection', selected_tab( $page ), 'not connected: Connection is t
 check_same(
 	array(
 		'Start free',
-		'Put Customer Chat on this website, answering your visitors from your own content. It is free to start: nothing to pay and no card. If your business already has a Widrow account, the same button connects this site to it.',
+		'Put Customer Chat on this website, answering your visitors from your own content. It is free to start: nothing to pay and no card. Starting free is not available in every country yet. If your business already has a Widrow account, the same button connects this site to it.',
 		'Start free or connect',
 	),
 	card( $page ),
@@ -329,8 +344,11 @@ function reads( ?array $line ): ?string {
 $img = '<img src=x onerror=alert(1)>';
 foreach ( array(
 	array( status( 'reading' ), false, true, 'Reading your website…' ),
+	array( status( 'reading', 1 ), false, true, 'Reading your website… 1 item so far.' ),
 	array( status( 'reading', 12 ), false, true, 'Reading your website… 12 items so far.' ),
 	array( status( 'ready', 47, array( 'page' => 12, 'product' => 30, 'post' => 5 ) ), false, false, "Your website has been read: 12 pages, 30 products and 5 posts. Ada is ready to answer your visitors. $open" ),
+	array( status( 'ready', 32, array( 'page' => 1, 'product' => 30, 'post' => 1 ) ), false, false, "Your website has been read: 1 page, 30 products and 1 post. Ada is ready to answer your visitors. $open" ),
+	array( status( 'ready', 9, array( 'woo' => 4, 'case' => 3, 'faq' => 2 ) ), false, false, "Your website has been read: 4 WooCommerce products, 3 case studies and 2 FAQs. Ada is ready to answer your visitors. $open" ),
 	array( status( 'ready', 5, array( 'page' => 0, 'post' => 5 ) ), false, false, "Your website has been read: 5 posts. Ada is ready to answer your visitors. $open" ),
 	array( status( 'ready', 9, array( 'faq' => 4, 'case' => 3, $img => 2 ) ), false, false, "Your website has been read: 4 FAQs, 3 case studies and 2 $img. Ada is ready to answer your visitors. $open" ),
 	array( status( 'ready', 0, array( 'page' => 0 ) ), false, false, "Your website has been read. Ada is ready to answer your visitors. $open" ),
