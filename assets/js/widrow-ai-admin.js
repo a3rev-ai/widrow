@@ -23,6 +23,7 @@
 		initTabs();
 		initSaveButtons();
 		initConnectionTest();
+		document.addEventListener('visibilitychange', askReadStatus);
 		initManualConnection();
 		initCopyButtons();
 		initToggleSwitches();
@@ -77,8 +78,8 @@
 		} catch (e) {
 			// localStorage not available.
 		}
-		// 3. First tab.
-		return 'branding';
+		// 3. The tab the page marks as open.
+		return document.querySelector('.widrow-ai-tab[aria-selected="true"]').id.replace('tab-', '');
 	}
 
 	function switchTab(tabId) {
@@ -108,6 +109,8 @@
 		} catch (e) {
 			// Ignore.
 		}
+
+		askReadStatus();
 	}
 
 	function handleTabKeydown(e, currentTab) {
@@ -400,6 +403,86 @@
 		// If cached result exists, show it.
 		if (widrowAiAdmin.cachedConnection) {
 			showConnectionResult(resultEl, widrowAiAdmin.cachedConnection);
+		}
+	}
+
+	// ─── Is the website read yet? ─────────────────────────────────
+
+	var READ_STATUS_EVERY = 5000;
+	var JUST_CONNECTED_FOR = 3 * 60 * 1000;
+	var STALLED_AFTER = 10 * 60 * 1000;
+	var pageOpenedAt = Date.now();
+	var readStatusTimer = null;
+	var readStatusAsking = false;
+	var readStatusSettled = false;
+	var readStatusCount = null;
+	var readStatusMovedAt = 0;
+
+	// Paints the line under "Connected", and asks again while the website is being
+	// read. Asks only while the Connection tab is on screen: switchTab() and
+	// visibilitychange call this when it is shown again.
+	function askReadStatus() {
+		var el = document.getElementById('widrow-ai-read-status');
+		clearTimeout(readStatusTimer);
+		if (
+			!el ||
+			readStatusSettled ||
+			readStatusAsking ||
+			document.hidden ||
+			document.getElementById('panel-connection').hasAttribute('hidden')
+		) {
+			return;
+		}
+		readStatusAsking = true;
+
+		var formData = new FormData();
+		formData.append('action', 'widrow_ai_read_status');
+		formData.append('nonce', widrowAiAdmin.testNonce);
+		if (
+			/[?&]def_oauth=success(&|$)/.test(window.location.search) &&
+			Date.now() - pageOpenedAt < JUST_CONNECTED_FOR
+		) {
+			formData.append('arrived', '1');
+		}
+
+		fetch(widrowAiAdmin.ajaxUrl, {
+			method: 'POST',
+			body: formData,
+			credentials: 'same-origin',
+		})
+			.then(function (res) {
+				return res.json();
+			})
+			.catch(function () {
+				return { success: false };
+			})
+			.then(function (data) {
+				var line = data.success ? data.data : { before: '' };
+				readStatusAsking = false;
+				if (line.stalled && line.done !== readStatusCount) {
+					readStatusCount = line.done;
+					readStatusMovedAt = Date.now();
+				}
+				if (line.stalled && Date.now() - readStatusMovedAt < STALLED_AFTER) {
+					readStatusTimer = setTimeout(askReadStatus, READ_STATUS_EVERY);
+				} else {
+					readStatusSettled = true;
+					line = line.stalled || line;
+				}
+				paintReadStatus(el, line);
+			});
+	}
+
+	// As text, never markup: the line can carry names this site did not choose.
+	function paintReadStatus(el, line) {
+		el.textContent = line.before;
+		if (line.link) {
+			var a = document.createElement('a');
+			a.href = line.url;
+			a.target = '_blank';
+			a.rel = 'noopener';
+			a.textContent = line.link;
+			el.append(a, line.after);
 		}
 	}
 
@@ -1008,7 +1091,7 @@
 					window.location.href = data.data.redirect_url;
 				} else {
 					btn.disabled = false;
-					btn.textContent = 'Connect to DEFHO';
+					btn.textContent = 'Start free or connect';
 					if (resultEl) {
 						resultEl.className = 'widrow-ai-connection-result error';
 						resultEl.innerHTML =
@@ -1022,7 +1105,7 @@
 			})
 			.catch(function () {
 				btn.disabled = false;
-				btn.textContent = 'Connect to DEFHO';
+				btn.textContent = 'Start free or connect';
 				if (resultEl) {
 					resultEl.className = 'widrow-ai-connection-result error';
 					resultEl.innerHTML =

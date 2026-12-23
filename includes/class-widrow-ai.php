@@ -106,6 +106,7 @@ final class Widrow_AI {
 
 		// Check for version upgrade (D-II capabilities).
 		add_action( 'admin_init', array( __CLASS__, 'maybe_upgrade' ) );
+		add_action( 'admin_init', array( __CLASS__, 'maybe_open_connection_tab' ) );
 	}
 
 	/**
@@ -237,6 +238,30 @@ final class Widrow_AI {
 		Widrow_AI_Logger::create_table();
 		Widrow_AI_Logger::schedule_cleanup();
 		update_option( 'widrow_ai_db_version', '2.2.0' );
+		// Activated on its own from a site's Plugins list (not in bulk, by AJAX, REST
+		// or WP-CLI, nor for a network): the person's next page is the Connection tab.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( 'plugins.php' === ( $GLOBALS['pagenow'] ?? '' ) && 'activate' === ( $_REQUEST['action'] ?? '' ) && ! is_network_admin() ) {
+			update_option( 'widrow_ai_activated_by', get_current_user_id() );
+		}
+	}
+
+	/**
+	 * Open the Connection tab, once, for the person who has just activated the
+	 * plugin, unless the site is already connected.
+	 */
+	public static function maybe_open_connection_tab(): void {
+		$activated_by = (int) get_option( 'widrow_ai_activated_by', 0 );
+		if ( ! $activated_by || get_current_user_id() !== $activated_by || wp_doing_ajax() ) {
+			return;
+		}
+		delete_option( 'widrow_ai_activated_by' );
+		$is_connected = ! empty( get_option( 'widrow_ai_staff_ai_api_url', '' ) ) && (int) get_option( 'widrow_ai_conn_config_revision', 0 ) > 0;
+		if ( $is_connected || is_network_admin() || ! current_user_can( 'widrow_admin_access' ) ) {
+			return;
+		}
+		wp_safe_redirect( admin_url( 'admin.php?page=widrow-ai#connection' ) );
+		exit;
 	}
 
 	/**
