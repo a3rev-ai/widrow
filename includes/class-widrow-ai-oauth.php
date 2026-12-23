@@ -56,6 +56,11 @@ final class Widrow_AI_OAuth {
 	public const OPTION_DEFHO_SITE_URL = 'widrow_ai_oauth_defho_url';
 
 	/**
+	 * Option key for the address of the connected tenancy's own Tenant Portal.
+	 */
+	public const OPTION_TENANT_PORTAL_URL = 'widrow_ai_tenant_portal_url';
+
+	/**
 	 * Initialize the OAuth client.
 	 */
 	public static function init(): void {
@@ -96,6 +101,42 @@ final class Widrow_AI_OAuth {
 			return rtrim( DEF_DEFHO_URL, '/' );
 		}
 		return self::DEFAULT_DEFHO_URL;
+	}
+
+	/**
+	 * Get the address of this site's own Tenant Portal.
+	 *
+	 * @return string The address the portal sent at connection, or the portal's own URL when none is held.
+	 */
+	public static function get_tenant_portal_url(): string {
+		return get_option( self::OPTION_TENANT_PORTAL_URL, '' ) ?: self::get_defho_url();
+	}
+
+	/**
+	 * Store the Tenant Portal address received at connection, in place of the
+	 * previous connection's. An admin will click it, so only an address on the
+	 * portal's own host (or a subdomain of it), with the portal's own scheme, is
+	 * stored; with anything else none is held.
+	 *
+	 * @param mixed $value The received value.
+	 */
+	private static function store_tenant_portal_url( $value ): void {
+		delete_option( self::OPTION_TENANT_PORTAL_URL );
+		if ( ! is_string( $value ) ) {
+			return;
+		}
+		$portal = wp_parse_url( self::get_defho_url() );
+		if ( ! isset( $portal['scheme'], $portal['host'] ) ) {
+			return;
+		}
+		$url    = esc_url_raw( $value, array( $portal['scheme'] ) );
+		$parts  = wp_parse_url( $url );
+		if ( ! isset( $parts['scheme'], $parts['host'] ) || $parts['scheme'] !== $portal['scheme'] || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+			return;
+		}
+		if ( $parts['host'] === $portal['host'] || str_ends_with( $parts['host'], '.' . $portal['host'] ) ) {
+			update_option( self::OPTION_TENANT_PORTAL_URL, $url );
+		}
 	}
 
 	/**
@@ -510,6 +551,7 @@ final class Widrow_AI_OAuth {
 
 		// Store the DEFHO URL used for this connection (for disconnect).
 		update_option( self::OPTION_DEFHO_SITE_URL, self::get_defho_url() );
+		self::store_tenant_portal_url( $config['portal_url'] ?? null );
 
 		// Clear cached connection test result.
 		delete_transient( 'widrow_ai_connection_test' );
@@ -547,6 +589,7 @@ final class Widrow_AI_OAuth {
 		delete_option( 'widrow_ai_conn_config_revision' );
 		delete_option( 'widrow_ai_conn_last_sync_at' );
 		delete_option( self::OPTION_DEFHO_SITE_URL );
+		delete_option( self::OPTION_TENANT_PORTAL_URL );
 		delete_option( WIDROW_AI_OPTION_ALLOWED_ORIGINS );
 		delete_option( 'widrow_ai_external_jwks_url' );
 		delete_option( 'widrow_ai_external_issuer' );

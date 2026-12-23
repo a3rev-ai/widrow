@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 12.1.1
+Stable tag: 12.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,10 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 12.1.2 - 2026-12-24 =
+* Fix - A contact email set through the Setup Assistant now takes effect: the Contact Form tab shows it and visitors' contact requests are sent to it. An address you gave the Setup Assistant before this update takes effect too.
+* Fix - "Open Tenant Portal" on the Connection tab opens your own Tenant Portal. A site that is already connected opens it after it is disconnected and connected again with Connect to DEFHO.
 
 = 12.1.1 - 2026-12-22 =
 * Tweak - The chat always tells visitors that the assistant is AI and can make mistakes. The "Show AI disclosure notice" setting is removed; your own notice text and privacy link still follow that sentence.

@@ -149,15 +149,18 @@ final class Widrow_AI_Admin_API {
 			'sanitize'  => array( 'Widrow_AI_Admin', 'sanitize_logo_id' ),
 			'read_mode' => 'value',
 		),
+		// 'channel': stored as the channel's settings, not as a plain address.
 		'widrow_ai_escalation_customer' => array(
 			'type'      => 'email',
 			'validate'  => 'validate_email_setting',
 			'read_mode' => 'value',
+			'channel'   => 'customer',
 		),
 		'widrow_ai_escalation_setup_assistant' => array(
 			'type'      => 'email',
 			'validate'  => 'validate_email_setting',
 			'read_mode' => 'value',
+			'channel'   => 'setup_assistant',
 		),
 		'widrow_ai_chat_display_mode' => array(
 			'type'      => 'enum',
@@ -656,8 +659,8 @@ final class Widrow_AI_Admin_API {
 		);
 
 		// 4. At least one escalation email.
-		$esc_customer = get_option( 'widrow_ai_escalation_customer', '' );
-		$esc_setup    = get_option( 'widrow_ai_escalation_setup_assistant', '' );
+		$esc_customer = \Widrow_AI_Escalation::get_contact_address( 'customer' );
+		$esc_setup    = \Widrow_AI_Escalation::get_contact_address( 'setup_assistant' );
 		$has_escalation = ! empty( $esc_customer ) || ! empty( $esc_setup );
 		$checkpoints['escalation'] = array(
 			'label'  => 'At least one contact email set',
@@ -763,7 +766,9 @@ final class Widrow_AI_Admin_API {
 		}
 
 		// Value mode: return actual value.
-		$value = get_option( $key, $config['default'] ?? '' );
+		$value = isset( $config['channel'] )
+			? \Widrow_AI_Escalation::get_contact_address( $config['channel'] )
+			: get_option( $key, $config['default'] ?? '' );
 		return $this->success_response( array(
 			'key'   => $key,
 			'value' => $value,
@@ -845,9 +850,11 @@ final class Widrow_AI_Admin_API {
 		}
 
 		// Save.
-		$old_value = get_option( $key, '' );
+		$old_value = isset( $config['channel'] ) ? \Widrow_AI_Escalation::get_contact_address( $config['channel'] ) : get_option( $key, '' );
 		$autoload  = ! empty( $config['redact'] ) ? false : null;
-		if ( $autoload === false ) {
+		if ( isset( $config['channel'] ) ) {
+			\Widrow_AI_Escalation::set_contact_address( $config['channel'], $value );
+		} elseif ( $autoload === false ) {
 			update_option( $key, $value, false );
 		} else {
 			update_option( $key, $value );

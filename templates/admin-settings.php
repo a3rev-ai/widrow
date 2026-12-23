@@ -925,8 +925,8 @@ $first_tab = 'branding';
 			// The way through to the Tenant Portal, where content sync and the rest
 			// of the tenant's settings live.
 			$defho_url = '';
-			if ( class_exists( 'Widrow_AI_OAuth' ) && method_exists( 'Widrow_AI_OAuth', 'get_defho_url' ) ) {
-				$defho_url = Widrow_AI_OAuth::get_defho_url();
+			if ( class_exists( 'Widrow_AI_OAuth' ) && method_exists( 'Widrow_AI_OAuth', 'get_tenant_portal_url' ) ) {
+				$defho_url = Widrow_AI_OAuth::get_tenant_portal_url();
 			}
 			if ( ! empty( $defho_url ) ) :
 			?>

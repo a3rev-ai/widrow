@@ -393,6 +393,7 @@ if ( ! class_exists( 'Widrow_AI' ) ) {
 // verifier (\A3Rev\WidrowAi\Widrow_AI_HMAC_Auth, unified in v1.6.2), so it must
 // be loaded too or permission_check() fatals on a missing class.
 require_once WIDROW_AI_PLUGIN_DIR . 'includes/class-widrow-ai-hmac-auth.php';
+require_once WIDROW_AI_PLUGIN_DIR . 'includes/class-widrow-ai-escalation.php';
 require_once WIDROW_AI_PLUGIN_DIR . 'includes/class-widrow-ai-admin-api.php';
 // Widrow_AI_Admin owns the `sanitize` callbacks in the settings map, and
 // rest_update_setting() guards them with is_callable() — so WITHOUT this load
@@ -772,7 +773,7 @@ setup_admin_user();
 update_option( 'widrow_ai_staff_ai_api_url', 'https://api.example.com' );
 update_option( 'widrow_ai_api_key', 'key123' );
 set_transient( 'widrow_ai_connection_test', array( 'status' => 'ok' ), 300 );
-update_option( 'widrow_ai_escalation_customer', 'test@example.com' );
+update_option( 'widrow_ai_escalation_customer', array( 'to' => array( 'test@example.com' ) ) );
 update_option( 'widrow_ai_display_name', 'My Bot' );
 // Staff user.
 $staff = new WP_User( 10 );

@@ -1141,13 +1141,7 @@ final class Widrow_AI_Admin {
 			$channel = $channels_map[ $key ];
 			$email   = sanitize_email( (string) $email );
 
-			// Get existing settings to preserve other fields (cc, bcc, etc.).
-			$current = get_option( 'widrow_ai_escalation_' . $channel, array() );
-			if ( ! is_array( $current ) ) {
-				$current = array();
-			}
-			$current['to'] = ! empty( $email ) ? array( $email ) : array();
-			Widrow_AI_Escalation::save_channel_settings( $channel, $current );
+			Widrow_AI_Escalation::set_contact_address( $channel, $email );
 			$saved[] = $key;
 		}
 
