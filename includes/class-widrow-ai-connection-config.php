@@ -240,8 +240,6 @@ final class Widrow_AI_Connection_Config {
 			update_option( 'widrow_ai_external_issuer', esc_url_raw( $body['external_issuer'] ) );
 		}
 
-		Widrow_AI_OAuth::store_tenant_slug( $body['tenant_slug'] ?? null );
-
 		// Handle service auth secret update.
 		$current_secret = Widrow_AI_Encryption::get_service_secret();
 		$new_secret     = sanitize_text_field( $body['service_auth_secret'] );

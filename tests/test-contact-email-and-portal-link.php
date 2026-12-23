@@ -153,12 +153,6 @@ function connect( array $extra ): void {
 	$apply->invoke( null, array( 'api_key' => 'k', 'service_auth_secret' => 's', 'config_revision' => 1 ) + $extra );
 }
 
-function push( array $extra ): void {
-	Widrow_AI_Connection_Config::receive_connection_config(
-		new WP_REST_Request( array(), array( 'api_key' => 'k', 'service_auth_secret' => 's', 'config_revision' => 1 ) + $extra )
-	);
-}
-
 foreach ( array( 'customer', 'setup_assistant' ) as $channel ) {
 	$option = "widrow_ai_escalation_$channel";
 	echo "[$channel]\n";
@@ -218,31 +212,60 @@ check_same( false, get_option( 'widrow_ai_escalation_customer' ), '4. a site wit
 
 echo "[Open Tenant Portal]\n";
 $portal = Widrow_AI_OAuth::get_defho_url();
-foreach ( array( 'connect', 'push' ) as $receive ) {
-	fresh_site();
-	$receive( array() );
-	check_same( $portal, portal_button(), "$receive: no slug held, the button opens the portal address" );
+$host   = (string) wp_parse_url( $portal, PHP_URL_HOST );
+$option = 'widrow_ai_tenant_portal_url';
 
-	foreach ( array( 'Example', 'a/b', 'a.b', 'a b', '..', '', '-a', 'a-', "a\n", array( 'a' ), null ) as $bad ) {
-		fresh_site();
-		$receive( array( 'tenant_slug' => $bad ) );
-		check_same( $portal, portal_button(), "$receive: ignored: " . json_encode( $bad ) );
-		check_same( false, get_option( 'widrow_ai_oauth_tenant_slug' ), "$receive: not stored: " . json_encode( $bad ) );
-	}
+fresh_site();
+check_same( $portal, portal_button(), 'nothing stored: the button opens the portal address' );
+connect( array() );
+check_same( $portal, portal_button(), 'connected without an address: the button opens the portal address' );
 
+foreach ( array(
+	"http://$host/t/shop",
+	'https://other.example/t/shop',
+	"https://evil$host/t/shop",
+	"https://$host.other.example/t/shop",
+	"https://other.example/$host/t/shop",
+	"https://user@$host/t/shop",
+	"https://user:pass@partner.$host/t/shop",
+	"https://other.example\\@$host/t/shop",
+	"//$host/t/shop",
+	"$host/t/shop",
+	'javascript:alert(1)',
+	'https://',
+	'',
+	null,
+	7,
+	array( "https://$host/t/shop" ),
+) as $bad ) {
 	fresh_site();
-	$receive( array( 'tenant_slug' => 'example-shop-2' ) );
-	check_same( 'example-shop-2', get_option( 'widrow_ai_oauth_tenant_slug' ), "$receive: a valid slug is stored" );
-	check_same( $portal . '/t/example-shop-2', portal_button(), "$receive: the button opens the site's own portal" );
+	connect( array( 'portal_url' => $bad ) );
+	check_same( false, get_option( $option ), 'not stored: ' . json_encode( $bad ) );
+	check_same( $portal, portal_button(), 'the button stays on the portal address: ' . json_encode( $bad ) );
+}
+
+foreach ( array( "https://$host/t/shop", "https://partner.$host/t/shop-2" ) as $good ) {
+	fresh_site();
+	connect( array( 'portal_url' => $good ) );
+	check_same( $good, get_option( $option ), "stored: $good" );
+	check_same( $good, portal_button(), "the button opens the site's own portal: $good" );
 
 	$_POST['nonce'] = 'nonce';
 	try {
 		Widrow_AI_OAuth::ajax_disconnect();
 	} catch ( RuntimeException $e ) {
-		check_same( 'json_success', $e->getMessage(), "$receive: disconnected" );
+		check_same( 'json_success', $e->getMessage(), 'disconnected' );
 	}
-	check_same( false, get_option( 'widrow_ai_oauth_tenant_slug' ), "$receive: disconnect clears the slug" );
-	check_same( $portal, portal_button(), "$receive: after disconnect the button opens the portal address" );
+	check_same( false, get_option( $option ), 'disconnect clears the address' );
+	check_same( $portal, portal_button(), 'after disconnect the button opens the portal address' );
+}
+
+// A development site points DEF_DEFHO_URL at an http portal: that scheme is then the one accepted.
+define( 'DEF_DEFHO_URL', 'http://portal.test:5173' );
+foreach ( array( 'http://partner.portal.test:5173/t/shop' => true, 'https://partner.portal.test/t/shop' => false ) as $url => $kept ) {
+	fresh_site();
+	connect( array( 'portal_url' => $url ) );
+	check_same( $kept ? $url : 'http://portal.test:5173', portal_button(), "http development portal: $url" );
 }
 
 echo "\n$pass passed, $fail failed\n";
