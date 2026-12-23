@@ -280,6 +280,17 @@ final class Widrow_AI {
 			array_map( 'delete_option', $shares );
 			update_option( 'widrow_ai_db_version', '11.0.0' );
 		}
+		// 12.1.2: the Setup Assistant used to store a contact email as a plain
+		// address, which nothing read. It becomes the channel's `to` address.
+		if ( version_compare( $current, '12.1.2', '<' ) ) {
+			foreach ( array( 'customer', 'setup_assistant' ) as $channel ) {
+				$stored = get_option( 'widrow_ai_escalation_' . $channel );
+				if ( is_string( $stored ) ) {
+					Widrow_AI_Escalation::set_contact_address( $channel, $stored );
+				}
+			}
+			update_option( 'widrow_ai_db_version', '12.1.2' );
+		}
 	}
 
 	/**

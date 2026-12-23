@@ -82,8 +82,8 @@ check(++n, 'the Connection panel carries the Open Tenant Portal link',
 	connection === '' ? 'no #panel-connection found at all'
 		: 'the only mention in the file is outside the panel');
 
-check(++n, 'the link is still the OAuth DEFHO URL, rendered only when there is one',
-	/Widrow_AI_OAuth::get_defho_url\(\)/.test(connection) &&
+check(++n, 'the link is the site\'s own Tenant Portal address, rendered only when there is one',
+	/Widrow_AI_OAuth::get_tenant_portal_url\(\)/.test(connection) &&
 	/if \( ! empty\( \$defho_url \) \)/.test(connection) &&
 	/href="<\?php echo esc_url\( \$defho_url \); \?>"/.test(connection));
 

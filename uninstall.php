@@ -30,6 +30,7 @@ $options = array(
 	// The name DEF last gave the Creator — the connected tenant's, so it goes
 	// when the connection does.
 	'widrow_ai_creator_name',
+	'widrow_ai_oauth_tenant_slug',
 );
 
 // Branding options.

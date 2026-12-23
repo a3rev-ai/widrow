@@ -918,4 +918,33 @@ final class Widrow_AI_Escalation {
 
 		return update_option( $option_key, $sanitized );
 	}
+
+	/**
+	 * The contact address held for a channel: the first `to` address.
+	 *
+	 * @param string $channel The channel ID.
+	 * @return string The address, or an empty string when none is held.
+	 * @since 12.1.2
+	 */
+	public static function get_contact_address( string $channel ): string {
+		$stored = get_option( self::OPTION_PREFIX . $channel, array() );
+		$to     = (array) ( $stored['to'] ?? array() );
+		return (string) reset( $to );
+	}
+
+	/**
+	 * Set a channel's contact address, keeping its other settings (cc, bcc, etc.).
+	 *
+	 * @param string $channel The channel ID.
+	 * @param string $email   The address; an empty string clears it.
+	 * @since 12.1.2
+	 */
+	public static function set_contact_address( string $channel, string $email ): void {
+		$current = get_option( self::OPTION_PREFIX . $channel, array() );
+		if ( ! is_array( $current ) ) {
+			$current = array();
+		}
+		$current['to'] = ! empty( $email ) ? array( $email ) : array();
+		self::save_channel_settings( $channel, $current );
+	}
 }

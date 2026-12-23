@@ -51,6 +51,6 @@ class Test_Upgrade_11_0_0 extends WP_UnitTestCase {
 		$this->assertFalse( wp_next_scheduled( 'widrow_ai_staff_roster_push' ), 'the roster push is unscheduled' );
 		$this->assertFalse( get_option( 'widrow_ai_share_events_t-42' ), 'the share-by-email records are deleted' );
 		$this->assertSame( 'Kept', get_option( 'widrow_ai_display_name' ), 'other widrow_ai_ options stay' );
-		$this->assertSame( '11.0.0', get_option( 'widrow_ai_db_version' ) );
+		$this->assertSame( '12.1.2', get_option( 'widrow_ai_db_version' ), 'every step has run' );
 	}
 }

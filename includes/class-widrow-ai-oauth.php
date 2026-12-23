@@ -56,6 +56,11 @@ final class Widrow_AI_OAuth {
 	public const OPTION_DEFHO_SITE_URL = 'widrow_ai_oauth_defho_url';
 
 	/**
+	 * Option key for the connected tenancy's slug (its Tenant Portal is /t/<slug>).
+	 */
+	public const OPTION_TENANT_SLUG = 'widrow_ai_oauth_tenant_slug';
+
+	/**
 	 * Initialize the OAuth client.
 	 */
 	public static function init(): void {
@@ -96,6 +101,28 @@ final class Widrow_AI_OAuth {
 			return rtrim( DEF_DEFHO_URL, '/' );
 		}
 		return self::DEFAULT_DEFHO_URL;
+	}
+
+	/**
+	 * Get the address of this site's own Tenant Portal.
+	 *
+	 * @return string The portal URL plus /t/<slug>, or the portal URL alone when no slug is held.
+	 */
+	public static function get_tenant_portal_url(): string {
+		$slug = get_option( self::OPTION_TENANT_SLUG, '' );
+		return self::get_defho_url() . ( $slug ? '/t/' . $slug : '' );
+	}
+
+	/**
+	 * Store the tenancy's slug from a received connection config. Anything that is
+	 * not a slug is ignored, so only a path segment can reach the portal link.
+	 *
+	 * @param mixed $slug The received value.
+	 */
+	public static function store_tenant_slug( $slug ): void {
+		if ( is_string( $slug ) && preg_match( '/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug ) ) {
+			update_option( self::OPTION_TENANT_SLUG, $slug );
+		}
 	}
 
 	/**
@@ -510,6 +537,7 @@ final class Widrow_AI_OAuth {
 
 		// Store the DEFHO URL used for this connection (for disconnect).
 		update_option( self::OPTION_DEFHO_SITE_URL, self::get_defho_url() );
+		self::store_tenant_slug( $config['tenant_slug'] ?? null );
 
 		// Clear cached connection test result.
 		delete_transient( 'widrow_ai_connection_test' );
@@ -547,6 +575,7 @@ final class Widrow_AI_OAuth {
 		delete_option( 'widrow_ai_conn_config_revision' );
 		delete_option( 'widrow_ai_conn_last_sync_at' );
 		delete_option( self::OPTION_DEFHO_SITE_URL );
+		delete_option( self::OPTION_TENANT_SLUG );
 		delete_option( WIDROW_AI_OPTION_ALLOWED_ORIGINS );
 		delete_option( 'widrow_ai_external_jwks_url' );
 		delete_option( 'widrow_ai_external_issuer' );

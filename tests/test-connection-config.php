@@ -137,6 +137,7 @@ if ( ! function_exists( '__' ) ) {
 // ── Load the class under test ────────────────────────────────────────────
 // Encryption class already loaded via wp-stubs.php.
 
+require_once WIDROW_AI_PLUGIN_DIR . 'includes/class-widrow-ai-oauth.php';
 require_once WIDROW_AI_PLUGIN_DIR . 'includes/class-widrow-ai-connection-config.php';
 
 // ── Test harness ─────────────────────────────────────────────────────────
