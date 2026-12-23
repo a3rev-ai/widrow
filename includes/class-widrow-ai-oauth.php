@@ -126,6 +126,9 @@ final class Widrow_AI_OAuth {
 			return;
 		}
 		$portal = wp_parse_url( self::get_defho_url() );
+		if ( ! isset( $portal['scheme'], $portal['host'] ) ) {
+			return;
+		}
 		$url    = esc_url_raw( $value, array( $portal['scheme'] ) );
 		$parts  = wp_parse_url( $url );
 		if ( ! isset( $parts['scheme'], $parts['host'] ) || $parts['scheme'] !== $portal['scheme'] || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
