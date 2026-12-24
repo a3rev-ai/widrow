@@ -219,7 +219,7 @@ class Widrow_AI_Knowledge_Exclusion {
 	// List column ----------------------------------------------------------
 
 	public static function add_list_column( array $columns ): array {
-		$columns[ self::COLUMN_KEY ] = esc_html__( 'DEF', 'widrow-ai' );
+		$columns[ self::COLUMN_KEY ] = esc_html__( 'Widrow', 'widrow-ai' );
 		return $columns;
 	}
 
@@ -314,8 +314,8 @@ class Widrow_AI_Knowledge_Exclusion {
 	// Bulk actions ---------------------------------------------------------
 
 	public static function add_bulk_actions( array $actions ): array {
-		$actions[ self::BULK_EXCLUDE ] = esc_html__( 'Exclude from DEF knowledge', 'widrow-ai' );
-		$actions[ self::BULK_INCLUDE ] = esc_html__( 'Include in DEF knowledge', 'widrow-ai' );
+		$actions[ self::BULK_EXCLUDE ] = esc_html__( 'Exclude from Widrow knowledge', 'widrow-ai' );
+		$actions[ self::BULK_INCLUDE ] = esc_html__( 'Include in Widrow knowledge', 'widrow-ai' );
 		return $actions;
 	}
 

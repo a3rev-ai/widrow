@@ -550,7 +550,7 @@ final class Widrow_AI_Admin_API {
 		if ( ! current_user_can( 'widrow_admin_access' ) ) {
 			return new \WP_Error(
 				'FORBIDDEN',
-				'DEF Admin access required.',
+				'Widrow Admin access required.',
 				array( 'status' => 403 )
 			);
 		}
@@ -1236,7 +1236,7 @@ final class Widrow_AI_Admin_API {
 			if ( count( $admin_ids ) <= 1 && in_array( $wp_user_id, array_map( 'intval', $admin_ids ), true ) ) {
 				return $this->error_response(
 					'LOCKOUT_PREVENTED',
-					'Cannot remove the last DEF Admin. At least one user must have DEF Admin access.',
+					'Cannot remove the last Widrow Admin. At least one user must have Widrow Admin access.',
 					409
 				);
 			}

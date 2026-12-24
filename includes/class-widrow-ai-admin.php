@@ -524,7 +524,7 @@ final class Widrow_AI_Admin {
 
 		// Verify capability.
 		if ( ! current_user_can( 'widrow_admin_access' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied. DEF Admin access required.', 'widrow-ai' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Permission denied. Widrow Admin access required.', 'widrow-ai' ) ), 403 );
 		}
 
 		$tab = isset( $_POST['tab'] ) ? sanitize_text_field( wp_unslash( $_POST['tab'] ) ) : '';
@@ -609,7 +609,7 @@ final class Widrow_AI_Admin {
 		}
 
 		if ( ! current_user_can( 'widrow_admin_access' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied. DEF Admin access required.', 'widrow-ai' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Permission denied. Widrow Admin access required.', 'widrow-ai' ) ), 403 );
 		}
 
 		$api_url = Widrow_AI::get_def_api_url();
@@ -692,7 +692,7 @@ final class Widrow_AI_Admin {
 		}
 
 		if ( ! current_user_can( 'widrow_admin_access' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied. DEF Admin access required.', 'widrow-ai' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Permission denied. Widrow Admin access required.', 'widrow-ai' ) ), 403 );
 		}
 
 		$api_key = Widrow_AI_Encryption::get_secret( 'widrow_ai_api_key' );
@@ -1281,7 +1281,7 @@ final class Widrow_AI_Admin {
 		}
 
 		if ( ! current_user_can( 'widrow_admin_access' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied. DEF Admin access required.', 'widrow-ai' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Permission denied. Widrow Admin access required.', 'widrow-ai' ) ), 403 );
 		}
 
 		$channel         = isset( $_POST['channel'] ) ? sanitize_text_field( wp_unslash( $_POST['channel'] ) ) : '';
@@ -1315,7 +1315,7 @@ final class Widrow_AI_Admin {
 		}
 
 		$channel_label = ucwords( str_replace( '_', ' ', $channel ) );
-		$subject       = sprintf( '[DEF Test] Contact request test — %s', $channel_label );
+		$subject       = sprintf( '[Widrow Test] Contact request test — %s', $channel_label );
 		$body          = __( 'This is a test contact request from Widrow AI. If you received this, contact requests are working correctly.', 'widrow-ai' );
 
 		set_transient( $transient_key, 1, 30 );

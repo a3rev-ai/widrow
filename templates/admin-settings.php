@@ -782,7 +782,7 @@ $tabs = array(
 				),
 				'setup_assistant' => array(
 					'label' => __( 'Setup Assistant', 'widrow-ai' ),
-					'help'  => __( "Enter your DEF Partner's email address here to receive Setup Assistant contact requests.", 'widrow-ai' ),
+					'help'  => __( "Enter your Widrow Partner's email address here to receive Setup Assistant contact requests.", 'widrow-ai' ),
 				),
 			);
 			?>
@@ -963,7 +963,7 @@ $tabs = array(
 							<summary><?php esc_html_e( 'Manual connection (advanced)', 'widrow-ai' ); ?></summary>
 							<div class="widrow-ai-manual-connection" id="widrow-ai-manual-connection">
 								<p class="description">
-									<?php esc_html_e( 'If one-click connect is not available, enter the API Key from your DEF Partner.', 'widrow-ai' ); ?>
+									<?php esc_html_e( 'If one-click connect is not available, enter the API Key from your Widrow Partner.', 'widrow-ai' ); ?>
 								</p>
 
 								<div class="widrow-ai-field">

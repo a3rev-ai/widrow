@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 12.1.5
+Stable tag: 12.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,7 +24,7 @@ Digital Employees are AI agents that work alongside your team. They understand y
 
 * Real-time SSE streaming with word-by-word text rendering
 * WooCommerce integration — product search, cart sync, order lookup (loads only when WooCommerce is active)
-* JWT authentication bridge — secure token-based identity between WordPress and the DEF backend
+* JWT authentication bridge — secure token-based identity between WordPress and Widrow
 * Knowledge export endpoints for AI knowledge base indexing
 * Shadow DOM widget — zero CSS conflicts with your theme
 * Light and dark mode with automatic theme color detection
@@ -118,6 +118,9 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 12.1.6 - 2026-12-24 =
+* Tweak - The plugin's screens and messages say Widrow where they said DEF: "your Widrow Partner", "Widrow Admin", "Widrow knowledge".
 
 = 12.1.5 - 2026-12-24 =
 * Tweak - The plugin's screens and messages say Widrow where they said DEFHO.

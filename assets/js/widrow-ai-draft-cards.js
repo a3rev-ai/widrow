@@ -1359,7 +1359,7 @@
 		// Keyphrase is optional once a reference source is added — DEF derives one
 		// for the human to review on the draft card.
 		var kpHelp = el('p', 'def-draft-create-help',
-			'Optional when you add a reference source below — DEF derives a focus keyphrase for you to review.');
+			'Optional when you add a reference source below — Widrow derives a focus keyphrase for you to review.');
 
 		// Optional writer notes (Engine 2.5) — angle, audience, points to cover.
 		// Sent only when filled; the writer starts honoring them when DEF's
@@ -1376,7 +1376,7 @@
 		var refGroup = el('div', 'def-draft-refsrc');
 		refGroup.appendChild(el('div', 'def-draft-refsrc-head', 'Reference sources (optional)'));
 		refGroup.appendChild(el('p', 'def-draft-refsrc-hint',
-			'Base the post on real source material — link pages, attach documents, or paste text. DEF reads them and derives a focus keyphrase if you leave it blank.'));
+			'Base the post on real source material — link pages, attach documents, or paste text. Widrow reads them and derives a focus keyphrase if you leave it blank.'));
 		function warn(msg) {
 			status.className = 'def-draft-create-status def-draft-create-status--warn';
 			status.textContent = msg;

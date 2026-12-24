@@ -128,7 +128,7 @@ class Widrow_AI_Site_Tools {
 		// DEF capability check — must have at least staff access.
 		if ( ! current_user_can( 'widrow_staff_access' ) && ! current_user_can( 'widrow_management_access' ) ) {
 			wp_set_current_user( $original_user_id );
-			return new \WP_Error( 'rest_forbidden', 'Insufficient DEF capabilities.', array( 'status' => 403 ) );
+			return new \WP_Error( 'rest_forbidden', 'Insufficient Widrow capabilities.', array( 'status' => 403 ) );
 		}
 
 		$body      = $request->get_json_params();

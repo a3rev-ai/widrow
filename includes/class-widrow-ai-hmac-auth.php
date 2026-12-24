@@ -299,7 +299,7 @@ class Widrow_AI_HMAC_Auth {
 		if ( ! $user->has_cap( 'widrow_admin_access' ) ) {
 			return new \WP_Error(
 				'FORBIDDEN',
-				'DEF Admin access required.',
+				'Widrow Admin access required.',
 				array( 'status' => 403 )
 			);
 		}

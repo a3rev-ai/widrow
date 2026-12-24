@@ -1,5 +1,8 @@
 *** Widrow AI Changelog ***
 
+= 12.1.6 - 2026/12/24 =
+* Tweak - The plugin's screens and messages say Widrow where they said DEF: "your Widrow Partner", "Widrow Admin", "Widrow knowledge".
+
 = 12.1.5 - 2026/12/24 =
 * Tweak - The plugin's screens and messages say Widrow where they said DEFHO.
 * Tweak - The chat's built-in greeting suits any kind of website: it offers to answer questions, help find things on the site, and connect the visitor with a person. A site that has written its own Opening Message is not affected.

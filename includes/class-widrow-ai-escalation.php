@@ -680,7 +680,7 @@ final class Widrow_AI_Escalation {
 		// to this endpoint and spam the partner escalation email.
 		if ( ! current_user_can( 'widrow_admin_access' ) ) {
 			return new \WP_REST_Response(
-				array( 'error' => 'FORBIDDEN', 'message' => 'DEF admin access required.' ),
+				array( 'error' => 'FORBIDDEN', 'message' => 'Widrow Admin access required.' ),
 				403
 			);
 		}
