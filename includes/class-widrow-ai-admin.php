@@ -258,7 +258,7 @@ final class Widrow_AI_Admin {
 		<div class="notice notice-error">
 			<p>
 				<strong><?php esc_html_e( 'Widrow AI — Connection Credentials Error', 'widrow-ai' ); ?></strong><br />
-				<?php esc_html_e( 'Your WordPress security keys changed, so the saved DEFHO connection credentials can no longer be read — your Digital Employees are offline. Open Widrow AI → Connection and click "Reconnect to DEFHO" to restore them (a quick sign-in re-provisions the credentials).', 'widrow-ai' ); ?>
+				<?php esc_html_e( 'Your WordPress security keys changed, so the saved Widrow connection credentials can no longer be read — your Digital Employees are offline. Open Widrow AI → Connection and click "Reconnect to Widrow" to restore them (a quick sign-in re-provisions the credentials).', 'widrow-ai' ); ?>
 			</p>
 		</div>
 		<?php
@@ -291,7 +291,7 @@ final class Widrow_AI_Admin {
 			?>
 			<div class="notice notice-error is-dismissible">
 				<p>
-					<strong><?php esc_html_e( 'DEFHO Connection Error:', 'widrow-ai' ); ?></strong>
+					<strong><?php esc_html_e( 'Widrow connection error:', 'widrow-ai' ); ?></strong>
 					<?php echo esc_html( $message ?: __( 'An unknown error occurred.', 'widrow-ai' ) ); ?>
 				</p>
 			</div>

@@ -5759,13 +5759,12 @@
 		greetingContent.appendChild(helpText);
 
 		var ul = el('ul', 'def-cc-greeting-list');
-		// Role-based capabilities — apply regardless of WooCommerce being
-		// active. Sales and Support are universal employee roles in DEF;
+		// Neutral capabilities — apply regardless of WooCommerce being active;
 		// the WC-vs-not branch was telling a non-WC tenant's visitors the
 		// wrong thing and a WC tenant's visitors a too-narrow thing.
 		var capabilities = [
-			'Be your personal Sales consultant',
-			'Be your Support specialist',
+			'Answer your questions about us',
+			'Help you find what you need on this website',
 			'Connect you with a human if you need extra help',
 		];
 		for (var i = 0; i < capabilities.length; i++) {

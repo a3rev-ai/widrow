@@ -945,13 +945,13 @@ $tabs = array(
 				<?php // ─── One-Click Connect / Reconnect (also shown on credential error) ── ?>
 				<div class="widrow-ai-oauth-connect" id="widrow-ai-oauth-connect">
 					<div class="widrow-ai-oauth-connect-box">
-						<h3><?php echo $has_encryption_error ? esc_html__( 'Reconnect to DEFHO', 'widrow-ai' ) : esc_html__( 'Start free', 'widrow-ai' ); ?></h3>
+						<h3><?php echo $has_encryption_error ? esc_html__( 'Reconnect to Widrow', 'widrow-ai' ) : esc_html__( 'Start free', 'widrow-ai' ); ?></h3>
 						<p class="description">
-							<?php echo $has_encryption_error ? esc_html__( 'Your WordPress security keys changed, so the saved DEFHO credentials can no longer be read and your Digital Employees are offline. Reconnect to restore them — you will be redirected to DEFHO to re-authorize.', 'widrow-ai' ) : esc_html__( 'Put Customer Chat on this website, answering your visitors from your own content. It is free to start: nothing to pay and no card. Starting free is not available in every country yet. If your business already has a Widrow account, the same button connects this site to it.', 'widrow-ai' ); ?>
+							<?php echo $has_encryption_error ? esc_html__( 'Your WordPress security keys changed, so the saved Widrow credentials can no longer be read and your Digital Employees are offline. Reconnect to restore them — you will be redirected to Widrow to re-authorize.', 'widrow-ai' ) : esc_html__( 'Put Customer Chat on this website, answering your visitors from your own content. It is free to start: nothing to pay and no card. Starting free is not available in every country yet. If your business already has a Widrow account, the same button connects this site to it.', 'widrow-ai' ); ?>
 						</p>
 						<p>
 							<button type="button" class="button button-primary button-hero" id="widrow-ai-oauth-start-btn">
-								<?php echo $has_encryption_error ? esc_html__( 'Reconnect to DEFHO', 'widrow-ai' ) : esc_html__( 'Start free or connect', 'widrow-ai' ); ?>
+								<?php echo $has_encryption_error ? esc_html__( 'Reconnect to Widrow', 'widrow-ai' ) : esc_html__( 'Start free or connect', 'widrow-ai' ); ?>
 							</button>
 						</p>
 						<span id="widrow-ai-oauth-result" class="widrow-ai-connection-result"></span>

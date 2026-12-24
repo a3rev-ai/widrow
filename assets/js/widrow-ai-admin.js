@@ -1122,7 +1122,7 @@
 
 		if (
 			!confirm(
-				'Disconnect from DEFHO?\n\nThis will remove all connection credentials. Your Digital Employees will stop working until you reconnect.'
+				'Disconnect from Widrow?\n\nThis will remove all connection credentials. Your Digital Employees will stop working until you reconnect.'
 			)
 		) {
 			return;

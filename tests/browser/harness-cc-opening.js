@@ -84,8 +84,9 @@ function check(n, label, cond, detail) {
     !t.querySelector('b') && !t.querySelector('script') && t.textContent === '<b>bold</b> & <script>x()</script>', t.innerHTML);
 
   t = render({ openingMessage: '   ', assistantName: 'Joe', userFirstName: 'Sam' });
-  check(3, 'blank keeps the built-in greeting, with the names',
-    t.textContent.indexOf("Hi Sam! I'm Joe, your AI Assistant.") === 0 && t.querySelectorAll('li').length === 3, t.textContent.slice(0, 80));
+  check(3, 'blank keeps the built-in greeting, with the names and its three lines',
+    t.textContent.indexOf("Hi Sam! I'm Joe, your AI Assistant.") === 0 && Array.from(t.querySelectorAll('li'), li => li.textContent).join('|') ===
+      'Answer your questions about us|Help you find what you need on this website|Connect you with a human if you need extra help', t.textContent);
 
   t = render({ assistantName: 'Joe' });
   check(4, 'a missing setting (older PHP) keeps the built-in greeting',

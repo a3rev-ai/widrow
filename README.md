@@ -2,7 +2,7 @@
 
 AI-powered Digital Employees for your WordPress site. Customer-facing chat, content and website tools for your team, and intelligent setup — all connected to the [Digital Employee Framework](https://defho.ai/).
 
-[![Download Plugin](https://img.shields.io/badge/Download_Plugin-v12.1.4-blue?style=for-the-badge&logo=wordpress)](https://github.com/a3rev-ai/widrow/releases/download/v12.1.4/widrow-ai.zip) [![License: GPL v2+](https://img.shields.io/badge/License-GPL_v2+-green?style=for-the-badge)](https://www.gnu.org/licenses/gpl-2.0.html) [![WordPress Tested 7.1](https://img.shields.io/badge/WordPress-Tested_7.1-21759b?style=for-the-badge&logo=wordpress)](https://wordpress.org/)
+[![Download Plugin](https://img.shields.io/badge/Download_Plugin-v12.1.5-blue?style=for-the-badge&logo=wordpress)](https://github.com/a3rev-ai/widrow/releases/download/v12.1.5/widrow-ai.zip) [![License: GPL v2+](https://img.shields.io/badge/License-GPL_v2+-green?style=for-the-badge)](https://www.gnu.org/licenses/gpl-2.0.html) [![WordPress Tested 7.1](https://img.shields.io/badge/WordPress-Tested_7.1-21759b?style=for-the-badge&logo=wordpress)](https://wordpress.org/)
 
 ## Where this plugin sits
 
@@ -190,7 +190,7 @@ Tool endpoints (product search, cart operations, order lookup) are registered dy
 
 ## External Services
 
-This plugin connects to the Digital Employee Framework (DEF) API to power its AI features. Chat messages and user context are sent to the configured DEF server only when a user actively sends a message. No data is transmitted when chat features are not in use. See the [Widrow Privacy Statement](https://widrow.ai/privacy-statement/) for what is collected, where it is kept and for how long, and the [DEFHO Privacy Policy](https://defho.ai/privacy) and [Terms of Service](https://defho.ai/terms) for the platform's own terms.
+This plugin connects to the Digital Employee Framework (DEF) API to power its AI features. Chat messages and user context are sent to the configured DEF server only when a user actively sends a message. No data is transmitted when chat features are not in use. See the [Widrow Privacy Statement](https://widrow.ai/privacy-statement/) for what is collected, where it is kept and for how long, and the [portal's Privacy Policy](https://defho.ai/privacy) and [Terms of Service](https://defho.ai/terms) for the platform's own terms.
 
 ## Contributing
 

@@ -1,5 +1,9 @@
 *** Widrow AI Changelog ***
 
+= 12.1.5 - 2026/12/24 =
+* Tweak - The plugin's screens and messages say Widrow where they said DEFHO.
+* Tweak - The chat's built-in greeting suits any kind of website: it offers to answer questions, help find things on the site, and connect the visitor with a person. A site that has written its own Opening Message is not affected.
+
 = 12.1.4 - 2026/12/24 =
 * Fix - On a site with a page cache, the chat shows your current assistant name, branding and settings as soon as it is opened, without the cache being cleared. The chat button itself still follows the cached page.
 * Fix - After a site is connected or disconnected, the chat's assistant name and credit line follow straight away.
