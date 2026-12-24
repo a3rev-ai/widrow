@@ -469,7 +469,7 @@ final class Widrow_AI_OAuth {
 		if ( is_wp_error( $response ) ) {
 			return new \WP_Error(
 				'oauth_exchange_failed',
-				sprintf( 'Failed to connect to DEFHO: %s', $response->get_error_message() )
+				sprintf( 'Failed to connect to Widrow: %s', $response->get_error_message() )
 			);
 		}
 
@@ -477,12 +477,12 @@ final class Widrow_AI_OAuth {
 		$body = json_decode( wp_remote_retrieve_body( $response ), true );
 
 		if ( $http_code < 200 || $http_code >= 300 ) {
-			$error_msg = ! empty( $body['detail'] ) ? $body['detail'] : "HTTP $http_code from DEFHO";
+			$error_msg = ! empty( $body['detail'] ) ? $body['detail'] : "HTTP $http_code from Widrow";
 			return new \WP_Error( 'oauth_exchange_failed', $error_msg );
 		}
 
 		if ( empty( $body ) || ! is_array( $body ) ) {
-			return new \WP_Error( 'oauth_exchange_failed', 'Invalid response from DEFHO token endpoint.' );
+			return new \WP_Error( 'oauth_exchange_failed', 'Invalid response from Widrow.' );
 		}
 
 		return $body;
@@ -603,7 +603,7 @@ final class Widrow_AI_OAuth {
 		delete_transient( Widrow_AI_Encryption::TRANSIENT_ENCRYPTION_ERROR );
 
 		wp_send_json_success( array(
-			'message' => __( 'Disconnected from DEFHO. You can reconnect at any time.', 'widrow-ai' ),
+			'message' => __( 'Disconnected from Widrow. You can reconnect at any time.', 'widrow-ai' ),
 		) );
 	}
 

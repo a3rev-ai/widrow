@@ -293,6 +293,7 @@ check_same(
 	'not connected: the card says a business can start free'
 );
 check_same( false, strpos( $page, 'widrow-ai-read-status' ), 'not connected: no status line' );
+check_same( false, strpos( strip_tags( $page ), 'DEFHO' ), 'not connected: nothing on the page reads "DEFHO"' );
 
 site( true );
 $page = settings_page();
@@ -301,7 +302,8 @@ check_same( 1, preg_match( '/widrow-ai-conn-label">Connected<.*id="widrow-ai-rea
 
 set_transient( Widrow_AI_Encryption::TRANSIENT_ENCRYPTION_ERROR, 1 );
 $page = settings_page();
-check_same( array( 'Reconnect to DEFHO', 'Reconnect to DEFHO' ), array( card( $page )[0], card( $page )[2] ), 'credentials error: the Reconnect card is unchanged' );
+check_same( array( 'Reconnect to Widrow', 'Reconnect to Widrow' ), array( card( $page )[0], card( $page )[2] ), 'credentials error: the card says Reconnect to Widrow' );
+check_same( false, strpos( strip_tags( $page ), 'DEFHO' ), 'credentials error: nothing on the page reads "DEFHO"' );
 check_same( false, strpos( $page, 'widrow-ai-read-status' ), 'credentials error: no status line' );
 
 $_GET = array( 'def_oauth' => 'success' );

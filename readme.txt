@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 12.1.4
+Stable tag: 12.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -71,7 +71,7 @@ The plugin checks GitHub for updates automatically — standard WordPress update
 
 1. Go to **Widrow AI** in your wp-admin sidebar
 2. Use the **Setup Assistant** tab to configure your site conversationally, or configure manually:
-3. **Connection** — push from DEFHO Tenant Portal, or enter API URL and API Key manually
+3. **Connection** — push from your Tenant Portal, or enter API URL and API Key manually
 4. **Branding** — set display name, logo, and app icon
 5. **Chat Settings** — configure button position, colors, display mode, and AI disclosure notice
 6. **Escalation** — set email recipients for Customer Chat and Setup Assistant
@@ -82,7 +82,7 @@ The plugin checks GitHub for updates automatically — standard WordPress update
 
 A Digital Employee is an AI agent that operates within governance rules set by the platform. Unlike generic chatbots, Digital Employees have defined roles, tool access, and behavioral boundaries. They can search your knowledge base, look up products and orders, and escalate to humans when needed.
 
-= Do I need a DEFHO account? =
+= Do I need a Widrow account? =
 
 Yes, and you can start one free by yourself: open **Widrow AI > Connection** and press **Start free or connect**. The free plan is Customer Chat on one website, answering from that website's own content, with a monthly allowance and one small line under the chat, "AI assistant by Widrow". There is nothing to pay and no card. Starting free is not available in every country. This plugin is the WordPress connector; the AI intelligence runs on the Digital Employee Framework backend. A paid plan is set up with a Widrow partner (A3REV Software, or another Widrow partner). If you do not have a partner yet, write to hello@widrow.ai.
 
@@ -118,6 +118,10 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 12.1.5 - 2026-12-24 =
+* Tweak - The plugin's screens and messages say Widrow where they said DEFHO.
+* Tweak - The chat's built-in greeting suits any kind of website: it offers to answer questions, help find things on the site, and connect the visitor with a person. A site that has written its own Opening Message is not affected.
 
 = 12.1.4 - 2026-12-24 =
 * Fix - On a site with a page cache, the chat shows your current assistant name, branding and settings as soon as it is opened, without the cache being cleared. The chat button itself still follows the cached page.
@@ -1250,7 +1254,7 @@ Chat messages, user display name, session context, and the visitor's IP address 
 Install by hand, not from Updates: deactivate the old plugin, upload widrow-ai.zip and activate it, then delete the old plugin. Delete the old plugin last, after the new one is active and its check has passed. Your settings and your connection are preserved. Custom code that hooks def_core_* names must move to widrow_ai_*.
 
 = 1.1.0 =
-Security update: Connection secrets are now encrypted at rest. Existing plaintext secrets are automatically migrated on first use. No action required — update and re-push connection config from DEFHO portal.
+Security update: Connection secrets are now encrypted at rest. Existing plaintext secrets are automatically migrated on first use. No action required — update and re-push connection config from your Tenant Portal.
 
 = 1.0.0 =
 Initial public release of Digital Employee Framework - Core.
@@ -1275,7 +1279,7 @@ When the Customer Chat widget or Staff AI panel is used, chat messages are sent 
 * **When:** Only when a user or visitor actively sends a message via the chat interface, or dictates one with the microphone (the recording is sent to be turned into text, and nothing is kept).
 * **Chat outcomes:** After a visitor has chatted, the site's server reports when that visitor reaches a page (its path, without the query string), submits a form (the form plugin and form id), places an order, or sends the hand-off form — with the chat's reference and the time, and never a form's contents, an order number, a name or an email. The chat's reference is kept in the first-party cookie `def_chat_ref`, renewed for 30 days on each visit and removed by Clear conversation.
 * **Service URL:** Configured by the site administrator on the Connection tab (typically `https://api.defho.ai`).
-* **Service provider:** [DEFHO](https://defho.ai/) by a3rev Software.
+* **Service provider:** [Widrow](https://defho.ai/) by a3rev Software.
 * **Terms of Service:** [https://defho.ai/terms](https://defho.ai/terms)
 * **Privacy Policy:** [https://defho.ai/privacy](https://defho.ai/privacy)
 
@@ -1287,7 +1291,7 @@ Customer Chat's conversation mode applies only when the site owner has turned it
 * **What is kept:** No audio recording is kept. The words of the conversation are saved in the chat, as typed messages are. The media server keeps an ordinary connection log (the visitor's network address, a random conversation name and the participants' identities) for 30 days.
 * **When:** Only while a conversation is open. It ends at the employee's goodbye, a tap on End voice, when the page is hidden or the chat is closed, after five silent minutes, and at two hours.
 * **Service URL:** Given to the browser by the Digital Employee Framework API when the conversation starts; a site whose security headers restrict connections must allow it.
-* **Service provider:** [DEFHO](https://defho.ai/) by a3rev Software.
+* **Service provider:** [Widrow](https://defho.ai/) by a3rev Software.
 * **Terms of Service:** [https://defho.ai/terms](https://defho.ai/terms)
 * **Privacy Policy:** [https://defho.ai/privacy](https://defho.ai/privacy)
 * **The working sound** the employee makes while a reply is on its way: keyboard-typing.ogg by Anton -- https://freesound.org/s/137/ -- License: Attribution 4.0

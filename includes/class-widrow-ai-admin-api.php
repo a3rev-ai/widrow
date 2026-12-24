@@ -803,7 +803,7 @@ final class Widrow_AI_Admin_API {
 
 		// Connection settings are managed by DEFHO — read-only via Setup Assistant.
 		if ( ! empty( self::$setting_allowlist[ $key ]['readonly'] ) ) {
-			return $this->error_response( 'READONLY_SETTING', "Setting '{$key}' is managed by the DEFHO platform and cannot be changed here.", 403 );
+			return $this->error_response( 'READONLY_SETTING', "Setting '{$key}' is managed by Widrow and cannot be changed here.", 403 );
 		}
 
 		$body  = $request->get_json_params();
