@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 12.1.3
+Stable tag: 12.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,10 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 12.1.4 - 2026-12-24 =
+* Fix - On a site with a page cache, the chat shows your current assistant name, branding and settings as soon as it is opened, without the cache being cleared. The chat button itself still follows the cached page.
+* Fix - After a site is connected or disconnected, the chat's assistant name and credit line follow straight away.
 
 = 12.1.3 - 2026-12-24 =
 * New - A business can start free from the Connection tab: Customer Chat on this website, answering visitors from your own content.

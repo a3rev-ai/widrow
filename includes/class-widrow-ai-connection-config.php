@@ -277,6 +277,7 @@ final class Widrow_AI_Connection_Config {
 
 		// Clear cached connection test result.
 		delete_transient( 'widrow_ai_connection_test' );
+		Widrow_AI_Tools::forget_customer_identity();
 
 		return new \WP_REST_Response(
 			array(

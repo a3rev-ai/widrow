@@ -546,6 +546,59 @@ final class Widrow_AI {
 	}
 
 	/**
+	 * The values the chat panel shows, for the page and for GET chat/config, which the loader
+	 * reads when the chat is opened because the page may be an old cached copy. That route is
+	 * public: only what a signed-out visitor's page already carries belongs here, so no nonce,
+	 * no user value and no secret.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function get_chat_panel_values(): array {
+		return array(
+			// Branding.
+			'displayName'    => get_option( 'widrow_ai_display_name', get_bloginfo( 'name' ) ),
+			// Per-tenant employee name from DEF (Employee & Tools slice 1a/1b). The
+			// chat header + greeting render this so the assistant's name matches the
+			// override the tenant set in the Tenant Portal — falling back to the
+			// branding displayName above when DEF is unreachable or no override is
+			// set. The launcher/button label stays the admin branding setting
+			// (buttonLabel) and is intentionally independent of this.
+			'assistantName'  => Widrow_AI_Tools::get_customer_assistant_name(),
+			'logoUrl'        => $this->get_logo_url_for_frontend(),
+			'heroImageUrl'        => $this->get_hero_image_url_for_frontend( 'desktop' ),
+			'heroImageMobileUrl'  => $this->get_hero_image_url_for_frontend( 'mobile' ),
+			'logoShow'       => '0' !== get_option( 'widrow_ai_logo_show_customer_chat', '1' ),
+			'logoMaxHeight'  => (int) get_option( 'widrow_ai_logo_max_height', 40 ),
+			// Opening message (8.6.0) — the chat's first message; blank = the built-in one.
+			'openingMessage'        => get_option( 'widrow_ai_chat_opening_message', '' ),
+			// AI Disclosure Notice — link fields (rendered at the bottom of
+			// the chat panel, after the fixed aiNoticeLine and complianceText).
+			'privacyUrl'       => get_option( 'widrow_ai_chat_privacy_url', '' ),
+			// Coalesce empty saved value to the same placeholder the admin
+			// Preview uses, so a cleared field still renders sensibly on the
+			// frontend instead of falling through to a different default.
+			'privacyLinkLabel' => get_option( 'widrow_ai_chat_privacy_link_label', '' ) ?: __( 'Terms & Conditions', 'widrow-ai' ),
+			// Welcome state polish (v2.7.0 chips + v2.9.0 per-chip intros).
+			'welcomeChip1'        => get_option( 'widrow_ai_chat_welcome_chip_1', '' ),
+			'welcomeChip1Intro'   => get_option( 'widrow_ai_chat_welcome_chip_1_intro', '' ),
+			'welcomeChip2'        => get_option( 'widrow_ai_chat_welcome_chip_2', '' ),
+			'welcomeChip2Intro'   => get_option( 'widrow_ai_chat_welcome_chip_2_intro', '' ),
+			'welcomeChip3'        => get_option( 'widrow_ai_chat_welcome_chip_3', '' ),
+			'welcomeChip3Intro'   => get_option( 'widrow_ai_chat_welcome_chip_3_intro', '' ),
+			// AI Disclosure Notice — the lead sentence. The trailing link
+			// words are in privacyLinkLabel and rendered separately.
+			// Coalesce empty saved value to the placeholder default so a
+			// cleared field still renders the footer (matches admin Preview)
+			// instead of suppressing the whole footer at runtime.
+			'complianceText'  => Widrow_AI_Admin::chat_compliance_text(),
+			'escalationPrefOptions' => self::get_escalation_pref_options(),
+			'escalationBusinessFields' => (string) get_option( 'widrow_ai_chat_escalation_business_fields', 'hidden' ),
+			// The line DEF asks the chat to show at its foot ({text, url}); null when DEF sends none.
+			'credit'         => Widrow_AI_Tools::get_customer_chat_credit(),
+		);
+	}
+
+	/**
 	 * Enqueue frontend assets (only on frontend).
 	 *
 	 * @since 0.2.0
@@ -575,20 +628,6 @@ final class Widrow_AI {
 			// User context.
 			'isLoggedIn'     => is_user_logged_in() ? '1' : '',
 			'userFirstName'  => $user_first_name,
-			// Branding.
-			'displayName'    => get_option( 'widrow_ai_display_name', get_bloginfo( 'name' ) ),
-			// Per-tenant employee name from DEF (Employee & Tools slice 1a/1b). The
-			// chat header + greeting render this so the assistant's name matches the
-			// override the tenant set in the Tenant Portal — falling back to the
-			// branding displayName above when DEF is unreachable or no override is
-			// set. The launcher/button label stays the admin branding setting
-			// (buttonLabel below) and is intentionally independent of this.
-			'assistantName'  => Widrow_AI_Tools::get_customer_assistant_name(),
-			'logoUrl'        => $this->get_logo_url_for_frontend(),
-			'heroImageUrl'        => $this->get_hero_image_url_for_frontend( 'desktop' ),
-			'heroImageMobileUrl'  => $this->get_hero_image_url_for_frontend( 'mobile' ),
-			'logoShow'       => '0' !== get_option( 'widrow_ai_logo_show_customer_chat', '1' ),
-			'logoMaxHeight'  => (int) get_option( 'widrow_ai_logo_max_height', 40 ),
 			// Chat settings.
 			'chatDisplayMode'      => get_option( 'widrow_ai_chat_display_mode', 'modal' ),
 			'chatDrawerWidth'      => (int) get_option( 'widrow_ai_chat_drawer_width', 400 ),
@@ -601,37 +640,13 @@ final class Widrow_AI {
 			'buttonIcon'      => get_option( 'widrow_ai_chat_button_icon', 'chat' ),
 			'buttonIconUrl'   => $this->get_button_icon_url(),
 			'loadingMarkUrl'  => $this->get_loading_mark_url(),
-			'escalationPrefOptions' => self::get_escalation_pref_options(),
-			'escalationBusinessFields' => (string) get_option( 'widrow_ai_chat_escalation_business_fields', 'hidden' ),
 			'buttonLabel'     => get_option( 'widrow_ai_chat_button_label', 'Chat' ),
 			'showFloatingButton' => '0' !== get_option( 'widrow_ai_chat_show_floating', '1' ),
 			// Greeting Bubble (v3.12.0) — proactive pop-up above the launcher.
 			'greetingBubbleEnabled' => '0' !== get_option( 'widrow_ai_chat_greeting_bubble_enabled', '1' ),
 			'greetingBubbleText'    => get_option( 'widrow_ai_chat_greeting_bubble_text', "Hi! I'm your AI assistant\nI'm here to help!" ),
-			// Opening message (8.6.0) — the chat's first message; blank = the built-in one.
-			'openingMessage'        => get_option( 'widrow_ai_chat_opening_message', '' ),
 			// WooCommerce context.
 			'wooActive'       => ( class_exists( 'WooCommerce' ) || function_exists( 'WC' ) ) ? '1' : '',
-			// AI Disclosure Notice — link fields (rendered at the bottom of
-			// the chat panel, after the fixed aiNoticeLine and complianceText).
-			'privacyUrl'       => get_option( 'widrow_ai_chat_privacy_url', '' ),
-			// Coalesce empty saved value to the same placeholder the admin
-			// Preview uses, so a cleared field still renders sensibly on the
-			// frontend instead of falling through to a different default.
-			'privacyLinkLabel' => get_option( 'widrow_ai_chat_privacy_link_label', '' ) ?: __( 'Terms & Conditions', 'widrow-ai' ),
-			// Welcome state polish (v2.7.0 chips + v2.9.0 per-chip intros).
-			'welcomeChip1'        => get_option( 'widrow_ai_chat_welcome_chip_1', '' ),
-			'welcomeChip1Intro'   => get_option( 'widrow_ai_chat_welcome_chip_1_intro', '' ),
-			'welcomeChip2'        => get_option( 'widrow_ai_chat_welcome_chip_2', '' ),
-			'welcomeChip2Intro'   => get_option( 'widrow_ai_chat_welcome_chip_2_intro', '' ),
-			'welcomeChip3'        => get_option( 'widrow_ai_chat_welcome_chip_3', '' ),
-			'welcomeChip3Intro'   => get_option( 'widrow_ai_chat_welcome_chip_3_intro', '' ),
-			// AI Disclosure Notice — the lead sentence. The trailing link
-			// words are in privacyLinkLabel and rendered separately.
-			// Coalesce empty saved value to the placeholder default so a
-			// cleared field still renders the footer (matches admin Preview)
-			// instead of suppressing the whole footer at runtime.
-			'complianceText'  => Widrow_AI_Admin::chat_compliance_text(),
 			// API URL for direct fetch.
 			'apiBaseUrl'      => self::get_def_api_url(),
 			// WP REST URL + nonce for same-origin calls (escalation send).
@@ -675,11 +690,7 @@ final class Widrow_AI {
 			// i18n strings.
 			'strings'         => $this->get_chat_strings(),
 		);
-		// The line DEF asks the chat to show at its foot ({text, url}); absent when DEF sends none.
-		$credit = Widrow_AI_Tools::get_customer_chat_credit();
-		if ( null !== $credit ) {
-			$rest_data['credit'] = $credit;
-		}
+		$rest_data += $this->get_chat_panel_values();
 
 		// Enqueue native loader (replaces old bridge script).
 		wp_localize_script( 'widrow-ai-customer-chat-loader', 'WidrowAI', $rest_data );

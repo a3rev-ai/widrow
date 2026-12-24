@@ -1,5 +1,9 @@
 *** Widrow AI Changelog ***
 
+= 12.1.4 - 2026/12/24 =
+* Fix - On a site with a page cache, the chat shows your current assistant name, branding and settings as soon as it is opened, without the cache being cleared. The chat button itself still follows the cached page.
+* Fix - After a site is connected or disconnected, the chat's assistant name and credit line follow straight away.
+
 = 12.1.3 - 2026/12/24 =
 * New - A business can start free from the Connection tab: Customer Chat on this website, answering visitors from your own content.
 * Tweak - After you activate the plugin, the Connection tab opens.

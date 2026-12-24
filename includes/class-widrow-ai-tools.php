@@ -152,6 +152,27 @@ final class Widrow_AI_Tools {
 	}
 
 	/**
+	 * What the chat panel shows, as the site has it now: the page the chat opens on may be an
+	 * old cached copy. Public like chat/voice, and never cached.
+	 */
+	public static function rest_chat_config(): \WP_REST_Response {
+		do_action( 'litespeed_control_set_nocache', 'Widrow AI chat settings' );
+		$values = \Widrow_AI::instance()->get_chat_panel_values();
+		// Connected but no name: the service did not answer, so the page's name and credit stand.
+		if ( '' === $values['assistantName'] && ! empty( \Widrow_AI_Encryption::get_secret( 'widrow_ai_api_key' ) ) ) {
+			unset( $values['assistantName'], $values['credit'] );
+		}
+		$values = array_map(
+			// As wp_localize_script() does for the page, so both show a name the same way.
+			static fn( $value ) => is_string( $value ) ? html_entity_decode( $value, ENT_QUOTES, 'UTF-8' ) : $value,
+			$values
+		);
+		$response = new \WP_REST_Response( $values, 200 );
+		$response->set_headers( array( 'Cache-Control' => 'no-store' ) );
+		return $response;
+	}
+
+	/**
 	 * BFF proxy — a dictated clip to text (11.6.0), for a widget that cannot post it to DEF
 	 * directly. The JSON body goes unchanged; DEF's status and JSON come back as they are.
 	 * Auth mirrors rest_proxy_chat_stream; the visitor's IP is what DEF counts their messages by.
@@ -479,6 +500,11 @@ final class Widrow_AI_Tools {
 	 */
 	public static function get_customer_chat_credit(): ?array {
 		return self::get_customer_identity()['credit'];
+	}
+
+	/** Drop the cached name and credit line: the site's connection has changed. */
+	public static function forget_customer_identity(): void {
+		delete_transient( 'widrow_ai_customer_assistant_name' );
 	}
 
 	/**
