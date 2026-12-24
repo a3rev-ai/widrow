@@ -169,7 +169,7 @@ class Widrow_AI_Sync_Nudge {
 		if ( $code >= 400 ) {
 			Widrow_AI_Logger::warning(
 				Widrow_AI_Logger::SOURCE_SYNC,
-				'Sync nudge rejected by DEF',
+				'Sync nudge rejected by Widrow',
 				array( 'status' => $code )
 			);
 			return;

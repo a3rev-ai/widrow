@@ -170,7 +170,7 @@ final class Widrow_AI_SEO_Meta {
 	private static function set_user_or_forbid( int $user_id ) {
 		wp_set_current_user( $user_id );
 		if ( ! current_user_can( 'widrow_staff_access' ) && ! current_user_can( 'widrow_management_access' ) ) {
-			return new \WP_Error( 'rest_forbidden', 'Insufficient DEF capabilities.', array( 'status' => 403 ) );
+			return new \WP_Error( 'rest_forbidden', 'Insufficient Widrow capabilities.', array( 'status' => 403 ) );
 		}
 		return true;
 	}

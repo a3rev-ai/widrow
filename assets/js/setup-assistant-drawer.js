@@ -1100,7 +1100,7 @@
 
 		var intro = document.createElement('p');
 		intro.className = 'def-sa-escalation-intro';
-		intro.textContent = 'Fill in a subject and a brief message. Your request will be emailed to your DEF partner.';
+		intro.textContent = 'Fill in a subject and a brief message. Your request will be emailed to your Widrow Partner.';
 		card.appendChild(intro);
 
 		// Subject input.
@@ -1193,7 +1193,7 @@
 				message: message,
 			}, inflightController.signal).then(function () {
 				if (isCancelled) return;
-				status.textContent = '✓ Your request has been sent to your DEF partner.';
+				status.textContent = '✓ Your request has been sent to your Widrow Partner.';
 			}).catch(function (err) {
 				if (isCancelled) return;
 				sendBtn.disabled = false;
@@ -1290,9 +1290,9 @@
 		var ul = document.createElement('ul');
 		var capabilities = [
 			'Check your plugin setup status',
-			'Test the connection to the DEF backend',
+			'Test the connection to Widrow',
 			'Configure display name, chat mode, colors and contact emails',
-			'Find users and manage their DEF access roles',
+			'Find users and manage their Widrow access roles',
 			'Troubleshoot connection issues or chat widget problems',
 			'Guide you through the full setup flow'
 		];

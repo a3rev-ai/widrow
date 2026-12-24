@@ -2,7 +2,7 @@
 
 AI-powered Digital Employees for your WordPress site. Customer-facing chat, content and website tools for your team, and intelligent setup — all connected to the [Digital Employee Framework](https://defho.ai/).
 
-[![Download Plugin](https://img.shields.io/badge/Download_Plugin-v12.1.5-blue?style=for-the-badge&logo=wordpress)](https://github.com/a3rev-ai/widrow/releases/download/v12.1.5/widrow-ai.zip) [![License: GPL v2+](https://img.shields.io/badge/License-GPL_v2+-green?style=for-the-badge)](https://www.gnu.org/licenses/gpl-2.0.html) [![WordPress Tested 7.1](https://img.shields.io/badge/WordPress-Tested_7.1-21759b?style=for-the-badge&logo=wordpress)](https://wordpress.org/)
+[![Download Plugin](https://img.shields.io/badge/Download_Plugin-v12.1.6-blue?style=for-the-badge&logo=wordpress)](https://github.com/a3rev-ai/widrow/releases/download/v12.1.6/widrow-ai.zip) [![License: GPL v2+](https://img.shields.io/badge/License-GPL_v2+-green?style=for-the-badge)](https://www.gnu.org/licenses/gpl-2.0.html) [![WordPress Tested 7.1](https://img.shields.io/badge/WordPress-Tested_7.1-21759b?style=for-the-badge&logo=wordpress)](https://wordpress.org/)
 
 ## Where this plugin sits
 
@@ -69,7 +69,7 @@ An intelligent configuration agent that lives in your wp-admin settings. Guides 
 - Theme color detection for chat button styling
 - Guided setup flow (connection, branding, escalation, user roles, chat settings)
 - File upload and content extraction
-- Escalation to your DEF Partner for hands-on help
+- Escalation to your Widrow Partner for hands-on help
 
 ## Requirements
 

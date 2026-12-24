@@ -233,7 +233,7 @@ final class Widrow_AI_OAuth {
 		}
 
 		if ( ! current_user_can( 'widrow_admin_access' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied. DEF Admin access required.', 'widrow-ai' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Permission denied. Widrow Admin access required.', 'widrow-ai' ) ), 403 );
 		}
 
 		// Generate PKCE values.
@@ -330,7 +330,7 @@ final class Widrow_AI_OAuth {
 		if ( ! $cookie_user_id ) {
 			$redirect = add_query_arg( array(
 				'def_oauth' => 'error',
-				'def_msg'   => 'You must be logged in as a DEF admin to complete the connection.',
+				'def_msg'   => 'You must be logged in as a Widrow Admin to complete the connection.',
 			), $admin_url );
 			return self::redirect_response( $redirect );
 		}
@@ -339,7 +339,7 @@ final class Widrow_AI_OAuth {
 		if ( ! $cookie_user || ! $cookie_user->has_cap( 'widrow_admin_access' ) ) {
 			$redirect = add_query_arg( array(
 				'def_oauth' => 'error',
-				'def_msg'   => 'You must be logged in as a DEF admin to complete the connection.',
+				'def_msg'   => 'You must be logged in as a Widrow Admin to complete the connection.',
 			), $admin_url );
 			return self::redirect_response( $redirect );
 		}
@@ -577,7 +577,7 @@ final class Widrow_AI_OAuth {
 		}
 
 		if ( ! current_user_can( 'widrow_admin_access' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied. DEF Admin access required.', 'widrow-ai' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Permission denied. Widrow Admin access required.', 'widrow-ai' ) ), 403 );
 		}
 
 		// Disconnect is local-only in this release.
