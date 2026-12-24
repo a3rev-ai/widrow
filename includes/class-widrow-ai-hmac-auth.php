@@ -242,8 +242,8 @@ class Widrow_AI_HMAC_Auth {
 		update_option( self::WF_API_MISSING_FLAG_OPTION, time(), false );
 
 		$message = 'Wordfence is active but wfUtils::getIP()/wordfence::whitelistIP() are unavailable — '
-			. 'DEF egress-IP allowlisting is disabled (likely a Wordfence API change). '
-			. 'DEF backend traffic may be throttled by the WAF.';
+			. 'Widrow egress-IP allowlisting is disabled (likely a Wordfence API change). '
+			. 'Traffic from Widrow may be throttled by the WAF.';
 
 		if ( class_exists( '\Widrow_AI_Logger' ) ) {
 			\Widrow_AI_Logger::warning( \Widrow_AI_Logger::SOURCE_AUTH, $message );
