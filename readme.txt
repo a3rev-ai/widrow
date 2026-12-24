@@ -36,7 +36,7 @@ Digital Employees are AI agents that work alongside your team. They understand y
 
 This plugin is the bridge between WordPress and the Digital Employee Framework (DEF) backend. All AI logic, tool execution, employee orchestration, and governance enforcement happen server-side. WordPress provides the UI surface and authentication context.
 
-1. Your Widrow partner sets up your tenancy in the Partner Portal at [defho.ai](https://defho.ai/) and invites you to your Tenant Portal — there is no self-serve sign-up
+1. Start free by yourself: install and activate the plugin, then press **Start free or connect** on the Connection tab. There is nothing to pay and no card. For a paid plan, a Widrow partner sets up your tenancy in the Partner Portal at [defho.ai](https://defho.ai/) and invites you to your Tenant Portal
 2. Install this plugin on your WordPress site
 3. Connect — One-Click Connect from your Tenant Portal, or enter credentials manually
 4. The Setup Assistant guides you through the rest
@@ -51,7 +51,7 @@ When WooCommerce is active, additional tools load automatically — product sear
 
 * WordPress 6.0 or greater
 * PHP version 8.0 or greater
-* A tenancy on the Digital Employee Framework, set up for you by a Widrow partner at [defho.ai](https://defho.ai/)
+* A tenancy on the Digital Employee Framework: start one free by yourself from the Connection tab once the plugin is active, or have a Widrow partner set up a paid plan at [defho.ai](https://defho.ai/)
 
 = From GitHub =
 
@@ -84,7 +84,7 @@ A Digital Employee is an AI agent that operates within governance rules set by t
 
 = Do I need a DEFHO account? =
 
-Yes — a tenancy, and a Widrow partner sets it up for you. This plugin is the WordPress connector; the AI intelligence runs on the Digital Employee Framework backend. Your partner (A3REV Software, or another Widrow partner) creates your tenancy in the Partner Portal at [defho.ai](https://defho.ai/) and invites you to your Tenant Portal; there is no self-serve sign-up. If you do not have a partner yet, write to hello@widrow.ai.
+Yes, and you can start one free by yourself: open **Widrow AI > Connection** and press **Start free or connect**. The free plan is Customer Chat on one website, answering from that website's own content, with a monthly allowance and one small line under the chat, "AI assistant by Widrow". There is nothing to pay and no card. Starting free is not available in every country. This plugin is the WordPress connector; the AI intelligence runs on the Digital Employee Framework backend. A paid plan is set up with a Widrow partner (A3REV Software, or another Widrow partner). If you do not have a partner yet, write to hello@widrow.ai.
 
 = Is the Customer Chat visible to all visitors? =
 
@@ -122,6 +122,11 @@ Chat messages, user display name, session context, and the visitor's IP address 
 = 12.1.4 - 2026-12-24 =
 * Fix - On a site with a page cache, the chat shows your current assistant name, branding and settings as soon as it is opened, without the cache being cleared. The chat button itself still follows the cached page.
 * Fix - After a site is connected or disconnected, the chat's assistant name and credit line follow straight away.
+
+= 12.1.3 - 2026-12-24 =
+* New - A business can start free from the Connection tab: Customer Chat on this website, answering visitors from your own content.
+* Tweak - After you activate the plugin, the Connection tab opens.
+* New - After you connect, the Connection tab shows your website being read and says when your assistant is ready to answer.
 
 = 12.1.2 - 2026-12-24 =
 * Fix - A contact email set through the Setup Assistant now takes effect: the Contact Form tab shows it and visitors' contact requests are sent to it. An address you gave the Setup Assistant before this update takes effect too.

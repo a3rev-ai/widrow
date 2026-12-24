@@ -169,6 +169,7 @@ final class Widrow_AI_Admin {
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_show_encryption_notice' ) );
 		add_action( 'wp_ajax_widrow_ai_save_settings', array( __CLASS__, 'ajax_save_settings' ) );
 		add_action( 'wp_ajax_widrow_ai_test_connection', array( __CLASS__, 'ajax_test_connection' ) );
+		add_action( 'wp_ajax_widrow_ai_read_status', array( __CLASS__, 'ajax_read_status' ) );
 		add_action( 'wp_ajax_widrow_ai_test_escalation_email', array( __CLASS__, 'ajax_test_escalation_email' ) );
 		add_action( 'wp_ajax_widrow_ai_save_manual_connection', array( __CLASS__, 'ajax_save_manual_connection' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_show_oauth_notice' ) );
@@ -283,7 +284,7 @@ final class Widrow_AI_Admin {
 		if ( 'success' === $status ) {
 			?>
 			<div class="notice notice-success is-dismissible">
-				<p><strong><?php esc_html_e( 'Connected to DEFHO successfully!', 'widrow-ai' ); ?></strong></p>
+				<p><strong><?php esc_html_e( 'Connected to Widrow.', 'widrow-ai' ); ?></strong></p>
 			</div>
 			<?php
 		} elseif ( 'error' === $status ) {
@@ -677,6 +678,123 @@ final class Widrow_AI_Admin {
 		} else {
 			wp_send_json_error( $result );
 		}
+	}
+
+	// ─── AJAX: Is the website read yet? ─────────────────────────────
+
+	/**
+	 * AJAX handler for the Connection tab's line on the reading of this website.
+	 * An error means no line: not connected, or no answer the plugin can read.
+	 */
+	public static function ajax_read_status(): void {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'widrow_ai_test_connection' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'widrow-ai' ) ), 403 );
+		}
+
+		if ( ! current_user_can( 'widrow_admin_access' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied. DEF Admin access required.', 'widrow-ai' ) ), 403 );
+		}
+
+		$api_key = Widrow_AI_Encryption::get_secret( 'widrow_ai_api_key' );
+		if ( empty( $api_key ) ) {
+			wp_send_json_error();
+		}
+
+		$response = wp_remote_get( Widrow_AI::get_def_api_url_internal() . '/api/wp-sync/status', array(
+			'timeout'     => 15,
+			'httpversion' => '1.1',
+			'headers'     => array(
+				'X-DEF-API-Key' => $api_key,
+				'Accept'        => 'application/json',
+			),
+		) );
+		$status = 200 === (int) wp_remote_retrieve_response_code( $response ) ? json_decode( wp_remote_retrieve_body( $response ), true ) : null;
+		$line   = is_array( $status ) ? self::read_status_line( $status, ! empty( $_POST['arrived'] ) ) : null;
+		if ( null === $line ) {
+			wp_send_json_error();
+		}
+		wp_send_json_success( $line );
+	}
+
+	/**
+	 * The line for one answer of the service: plain text, which the script sets as
+	 * text, never as markup.
+	 *
+	 * @param array $status  The service's answer: state, items_done, items_by_type.
+	 * @param bool  $arrived Whether the person has just connected the site.
+	 * @return array|null `before`, then optionally `link`, `url` and `after`. While the script
+	 *                    is to ask again: `done`, the count, and `stalled`, the line for a count
+	 *                    that has stopped moving. Null for a state the plugin does not know.
+	 */
+	private static function read_status_line( array $status, bool $arrived ): ?array {
+		$done = (int) ( $status['items_done'] ?? 0 );
+
+		switch ( $status['state'] ?? '' ) {
+			case 'reading':
+				/* translators: %d: how many items have been read. */
+				$text = $done > 0 ? sprintf( _n( 'Reading your website… %d item so far.', 'Reading your website… %d items so far.', $done, 'widrow-ai' ), $done ) : __( 'Reading your website…', 'widrow-ai' );
+				break;
+			case 'ready':
+				$counts    = self::read_counts( (array) ( $status['items_by_type'] ?? array() ) );
+				$assistant = Widrow_AI_Tools::get_customer_assistant_name() ?: __( 'Your assistant', 'widrow-ai' );
+				$text      = '' === $counts
+					/* translators: %s: the assistant's name. */
+					? sprintf( __( 'Your website has been read. %s is ready to answer your visitors.', 'widrow-ai' ), $assistant )
+					/* translators: 1: what was read, e.g. "12 pages and 5 posts". 2: the assistant's name. */
+					: sprintf( __( 'Your website has been read: %1$s. %2$s is ready to answer your visitors.', 'widrow-ai' ), $counts, $assistant );
+				return array( 'before' => $text . ' ', 'link' => __( 'Open your website', 'widrow-ai' ), 'url' => home_url(), 'after' => '' );
+			case 'failed':
+				/* translators: %s: the link "Tenant Portal". */
+				return self::portal_line( __( 'Your website has not been fully read. Open your %s to see what went wrong and start it again.', 'widrow-ai' ) );
+			case 'none':
+				if ( ! $arrived ) {
+					/* translators: %s: the link "Tenant Portal". */
+					return self::portal_line( __( 'Your website has not been read yet. You can start it in your %s.', 'widrow-ai' ) );
+				}
+				$text = __( 'Starting to read your website…', 'widrow-ai' );
+				break;
+			default:
+				return null;
+		}
+
+		return array(
+			'before'  => $text,
+			'done'    => $done,
+			/* translators: %s: the link "Tenant Portal". */
+			'stalled' => self::portal_line( __( 'Your website is still being read. You can check its progress in your %s.', 'widrow-ai' ) ),
+		);
+	}
+
+	/**
+	 * A line with the Tenant Portal link where its %s stands.
+	 */
+	private static function portal_line( string $text ): array {
+		list( $before, $after ) = explode( '%s', $text, 2 );
+		return array( 'before' => $before, 'link' => __( 'Tenant Portal', 'widrow-ai' ), 'url' => Widrow_AI_OAuth::get_tenant_portal_url(), 'after' => $after );
+	}
+
+	/**
+	 * What was read, in this site's own names: "12 pages, 30 products and 5 posts".
+	 *
+	 * @param array<string, int> $by_type Items read, by post type.
+	 */
+	private static function read_counts( array $by_type ): string {
+		$parts = array();
+		foreach ( $by_type as $type => $count ) {
+			if ( (int) $count > 0 ) {
+				$object = get_post_type_object( (string) $type );
+				$label  = (string) $type;
+				if ( $object ) {
+					$label = 1 === (int) $count ? $object->labels->singular_name : $object->labels->name;
+					// "Case Studies" reads "case studies"; "FAQs" and "WooCommerce" stay as they are.
+					$label = preg_replace_callback( '/\b[A-Z][a-z]+\b/', fn( $m ) => strtolower( $m[0] ), $label );
+				}
+				$parts[] = (int) $count . ' ' . $label;
+			}
+		}
+		$last = array_pop( $parts );
+		/* translators: 1: a list, e.g. "12 pages, 30 products". 2: its last item, e.g. "5 posts". */
+		return $parts ? sprintf( __( '%1$s and %2$s', 'widrow-ai' ), implode( ', ', $parts ), $last ) : (string) $last;
 	}
 
 	// ─── AJAX: Manual Connection Save ───────────────────────────────

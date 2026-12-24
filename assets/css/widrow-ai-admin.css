@@ -237,6 +237,10 @@
 	font-size: 12px;
 }
 
+.widrow-ai-read-status:not(:empty) {
+	margin-bottom: 12px;
+}
+
 .widrow-ai-conn-actions {
 	display: flex;
 	align-items: center;

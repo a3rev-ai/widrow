@@ -302,7 +302,7 @@ final class Widrow_AI_OAuth {
 		$state = $request->get_param( 'state' );
 		$error = $request->get_param( 'error' );
 
-		$admin_url = admin_url( 'admin.php?page=widrow-ai' );
+		$admin_url = admin_url( 'admin.php?page=widrow-ai#connection' );
 
 		// Handle error response from DEFHO (user cancelled, etc.).
 		if ( ! empty( $error ) ) {
