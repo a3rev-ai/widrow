@@ -1279,7 +1279,7 @@ When the Customer Chat widget or Staff AI panel is used, chat messages are sent 
 * **When:** Only when a user or visitor actively sends a message via the chat interface, or dictates one with the microphone (the recording is sent to be turned into text, and nothing is kept).
 * **Chat outcomes:** After a visitor has chatted, the site's server reports when that visitor reaches a page (its path, without the query string), submits a form (the form plugin and form id), places an order, or sends the hand-off form — with the chat's reference and the time, and never a form's contents, an order number, a name or an email. The chat's reference is kept in the first-party cookie `def_chat_ref`, renewed for 30 days on each visit and removed by Clear conversation.
 * **Service URL:** Configured by the site administrator on the Connection tab (typically `https://api.defho.ai`).
-* **Service provider:** [Widrow](https://defho.ai/) by a3rev Software.
+* **Service provider:** [Widrow](https://defho.ai/) by A3REV Software.
 * **Terms of Service:** [https://defho.ai/terms](https://defho.ai/terms)
 * **Privacy Policy:** [https://defho.ai/privacy](https://defho.ai/privacy)
 
@@ -1291,7 +1291,7 @@ Customer Chat's conversation mode applies only when the site owner has turned it
 * **What is kept:** No audio recording is kept. The words of the conversation are saved in the chat, as typed messages are. The media server keeps an ordinary connection log (the visitor's network address, a random conversation name and the participants' identities) for 30 days.
 * **When:** Only while a conversation is open. It ends at the employee's goodbye, a tap on End voice, when the page is hidden or the chat is closed, after five silent minutes, and at two hours.
 * **Service URL:** Given to the browser by the Digital Employee Framework API when the conversation starts; a site whose security headers restrict connections must allow it.
-* **Service provider:** [Widrow](https://defho.ai/) by a3rev Software.
+* **Service provider:** [Widrow](https://defho.ai/) by A3REV Software.
 * **Terms of Service:** [https://defho.ai/terms](https://defho.ai/terms)
 * **Privacy Policy:** [https://defho.ai/privacy](https://defho.ai/privacy)
 * **The working sound** the employee makes while a reply is on its way: keyboard-typing.ogg by Anton -- https://freesound.org/s/137/ -- License: Attribution 4.0

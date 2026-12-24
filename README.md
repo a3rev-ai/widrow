@@ -190,7 +190,7 @@ Tool endpoints (product search, cart operations, order lookup) are registered dy
 
 ## External Services
 
-This plugin connects to the Digital Employee Framework (DEF) API to power its AI features. Chat messages and user context are sent to the configured DEF server only when a user actively sends a message. No data is transmitted when chat features are not in use. See the [Widrow Privacy Statement](https://widrow.ai/privacy-statement/) for what is collected, where it is kept and for how long, and the [DEFHO Privacy Policy](https://defho.ai/privacy) and [Terms of Service](https://defho.ai/terms) for the platform's own terms.
+This plugin connects to the Digital Employee Framework (DEF) API to power its AI features. Chat messages and user context are sent to the configured DEF server only when a user actively sends a message. No data is transmitted when chat features are not in use. See the [Widrow Privacy Statement](https://widrow.ai/privacy-statement/) for what is collected, where it is kept and for how long, and the [portal's Privacy Policy](https://defho.ai/privacy) and [Terms of Service](https://defho.ai/terms) for the platform's own terms.
 
 ## Contributing
 
