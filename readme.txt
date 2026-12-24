@@ -120,7 +120,7 @@ Chat messages, user display name, session context, and the visitor's IP address 
 == Changelog ==
 
 = 12.1.6 - 2026-12-24 =
-* Tweak - The plugin's screens and messages say Widrow where they said DEF: "your Widrow Partner", "Widrow Admin", "Widrow knowledge".
+* Tweak - The plugin's screens and messages say Widrow where they said DEF: "your Widrow Partner", "Widrow Admin". The bulk actions on post lists use the same words as the checkbox: "Exclude from Digital Employee knowledge".
 
 = 12.1.5 - 2026-12-24 =
 * Tweak - The plugin's screens and messages say Widrow where they said DEFHO.

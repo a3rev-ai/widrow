@@ -314,8 +314,8 @@ class Widrow_AI_Knowledge_Exclusion {
 	// Bulk actions ---------------------------------------------------------
 
 	public static function add_bulk_actions( array $actions ): array {
-		$actions[ self::BULK_EXCLUDE ] = esc_html__( 'Exclude from Widrow knowledge', 'widrow-ai' );
-		$actions[ self::BULK_INCLUDE ] = esc_html__( 'Include in Widrow knowledge', 'widrow-ai' );
+		$actions[ self::BULK_EXCLUDE ] = esc_html__( 'Exclude from Digital Employee knowledge', 'widrow-ai' );
+		$actions[ self::BULK_INCLUDE ] = esc_html__( 'Include in Digital Employee knowledge', 'widrow-ai' );
 		return $actions;
 	}
 
