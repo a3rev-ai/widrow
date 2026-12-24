@@ -29,8 +29,6 @@ $tabs = array(
 	'escalation'      => __( 'Contact Form', 'widrow-ai' ),
 	'connection'      => __( 'Connection', 'widrow-ai' ),
 );
-
-$first_tab = 'branding';
 ?>
 <div class="wrap widrow-ai-wrap">
 	<h1><?php esc_html_e( 'Widrow AI', 'widrow-ai' ); ?>
@@ -62,6 +60,7 @@ $first_tab = 'branding';
 	// surface the Reconnect box below (it re-provisions both secrets, salt-safe).
 	$has_encryption_error = (bool) get_transient( Widrow_AI_Encryption::TRANSIENT_ENCRYPTION_ERROR );
 	$is_connected = ! empty( $conn_api_url ) && $conn_revision > 0;
+	$first_tab    = $is_connected ? 'branding' : 'connection';
 	$status_class = ( $is_connected && ! $has_encryption_error ) ? 'connected' : 'disconnected';
 	$status_label = $has_encryption_error
 		? __( 'Credentials error — reconnect', 'widrow-ai' )
@@ -911,6 +910,10 @@ $first_tab = 'branding';
 					<?php endif; ?>
 				</div>
 
+				<?php if ( $is_connected && ! $has_encryption_error ) : ?>
+					<div id="widrow-ai-read-status" class="widrow-ai-read-status" role="status"></div>
+				<?php endif; ?>
+
 				<div class="widrow-ai-conn-actions">
 					<?php if ( $is_connected ) : ?>
 						<button type="button" id="widrow-ai-test-connection" class="button">
@@ -942,13 +945,13 @@ $first_tab = 'branding';
 				<?php // ─── One-Click Connect / Reconnect (also shown on credential error) ── ?>
 				<div class="widrow-ai-oauth-connect" id="widrow-ai-oauth-connect">
 					<div class="widrow-ai-oauth-connect-box">
-						<h3><?php echo $has_encryption_error ? esc_html__( 'Reconnect to DEFHO', 'widrow-ai' ) : esc_html__( 'Connect to DEFHO', 'widrow-ai' ); ?></h3>
+						<h3><?php echo $has_encryption_error ? esc_html__( 'Reconnect to DEFHO', 'widrow-ai' ) : esc_html__( 'Start free', 'widrow-ai' ); ?></h3>
 						<p class="description">
-							<?php echo $has_encryption_error ? esc_html__( 'Your WordPress security keys changed, so the saved DEFHO credentials can no longer be read and your Digital Employees are offline. Reconnect to restore them — you will be redirected to DEFHO to re-authorize.', 'widrow-ai' ) : esc_html__( 'Click the button below to connect your site to the DEFHO platform. You will be redirected to DEFHO to authorize the connection.', 'widrow-ai' ); ?>
+							<?php echo $has_encryption_error ? esc_html__( 'Your WordPress security keys changed, so the saved DEFHO credentials can no longer be read and your Digital Employees are offline. Reconnect to restore them — you will be redirected to DEFHO to re-authorize.', 'widrow-ai' ) : esc_html__( 'Put Customer Chat on this website, answering your visitors from your own content. It is free to start: nothing to pay and no card. Starting free is not available in every country yet. If your business already has a Widrow account, the same button connects this site to it.', 'widrow-ai' ); ?>
 						</p>
 						<p>
 							<button type="button" class="button button-primary button-hero" id="widrow-ai-oauth-start-btn">
-								<?php echo $has_encryption_error ? esc_html__( 'Reconnect to DEFHO', 'widrow-ai' ) : esc_html__( 'Connect to DEFHO', 'widrow-ai' ); ?>
+								<?php echo $has_encryption_error ? esc_html__( 'Reconnect to DEFHO', 'widrow-ai' ) : esc_html__( 'Start free or connect', 'widrow-ai' ); ?>
 							</button>
 						</p>
 						<span id="widrow-ai-oauth-result" class="widrow-ai-connection-result"></span>

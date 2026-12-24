@@ -31,6 +31,7 @@ $options = array(
 	// when the connection does.
 	'widrow_ai_creator_name',
 	'widrow_ai_tenant_portal_url',
+	'widrow_ai_activated_by',
 );
 
 // Branding options.
