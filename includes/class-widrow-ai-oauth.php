@@ -452,6 +452,8 @@ final class Widrow_AI_OAuth {
 			return self::redirect_response( $redirect );
 		}
 
+		Widrow_AI_Cache::clear_page_cache();
+
 		// Success — redirect to admin with success message.
 		$redirect = add_query_arg( array(
 			'def_oauth' => 'success',
@@ -580,8 +582,6 @@ final class Widrow_AI_OAuth {
 		// secrets with the current salts, so the "keys changed" banner is stale
 		// (mirrors ajax_disconnect; without this it would linger up to 24h).
 		delete_transient( Widrow_AI_Encryption::TRANSIENT_ENCRYPTION_ERROR );
-
-		Widrow_AI_Cache::clear_page_cache();
 
 		return true;
 	}

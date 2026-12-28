@@ -580,7 +580,6 @@ assert_true(
 
 echo "15. Reconnect clears the encryption-error transient\n";
 
-require_once WIDROW_AI_PLUGIN_DIR . 'includes/class-widrow-ai-cache.php';
 require_once WIDROW_AI_PLUGIN_DIR . 'includes/class-widrow-ai-oauth.php';
 
 reset_state();

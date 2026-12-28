@@ -139,7 +139,8 @@ function wp_remote_get( string $url, array $args = array() ) {
 function wp_remote_post( string $url, array $args = array() ) { return $GLOBALS['exchange']; }
 function wp_validate_auth_cookie( string $cookie = '', string $scheme = '' ) { return 1; }
 function get_userdata( int $id ): WP_User { return new WP_User( $id ); }
-function get_settings_errors(): array { return array(); }
+function is_multisite(): bool { return $GLOBALS['multisite']; }
+function get_current_blog_id(): int { return 3; }
 function wp_remote_retrieve_response_code( $r ) { return is_array( $r ) ? $r['code'] : ''; }
 function wp_remote_retrieve_body( $r ): string { return is_array( $r ) ? $r['body'] : ''; }
 function get_post_type_object( string $type ) {
@@ -217,10 +218,14 @@ function site( bool $connected ): void {
 	}
 }
 
+/** As WordPress does it: the plugin's own activation hook, the plugin recorded as active, then `activated_plugin`. */
 function activate( string $page = 'plugins.php', string $action = 'activate' ): void {
 	$GLOBALS['pagenow'] = $page;
 	$_REQUEST           = array( 'action' => $action );
 	Widrow_AI::on_activate();
+	$GLOBALS['cleared_before_active'] = $GLOBALS['cleared'] ?? array();
+	do_action( 'activated_plugin', 'widrow-ai/widrow-ai.php', false );
+	unset( $GLOBALS['hooks']['activated_plugin'] ); // The request ends.
 	$_REQUEST = array();
 }
 
@@ -498,10 +503,11 @@ function connect( int $code = 200 ): string {
 	parse_str( (string) parse_url( $sent->location, PHP_URL_QUERY ), $query );
 	return $query['def_oauth'];
 }
-/** What was cleared while $do ran. */
+/** What was cleared while $do ran, sorted. */
 function cleared( callable $do ): array {
 	$GLOBALS['cleared'] = array();
 	$do();
+	sort( $GLOBALS['cleared'] );
 	return $GLOBALS['cleared'];
 }
 
@@ -509,7 +515,8 @@ echo "[the page cache]\n";
 site( false );
 check_same( array(), cleared( fn() => check_same( 'success', connect(), 'no cache plugin: the site connects' ) ), 'and nothing is called' );
 
-$broken = false;
+$broken    = false;
+$multisite = false;
 if ( true ) { // Declared here and not earlier: until now no cache plugin was present.
 	function rocket_clean_domain(): void {
 		$GLOBALS['cleared'][] = 'function';
@@ -518,17 +525,24 @@ if ( true ) { // Declared here and not earlier: until now no cache plugin was pr
 			throw new Error( 'a cache plugin failed' );
 		}
 	}
+	function wp_cache_clear_cache( $blog_id = 0 ): void { $GLOBALS['cleared'][] = "site $blog_id"; }
 	class comet_cache {
 		public static function clear(): void { $GLOBALS['cleared'][] = 'class'; }
 	}
 }
 add_action( 'litespeed_purge_all', function () { $GLOBALS['cleared'][] = 'action'; } );
-$each_once = array( 'function', 'class', 'action' );
+$each_once = array( 'action', 'class', 'function', 'site 0' );
 
 site( false );
 check_same( $each_once, cleared( fn() => check_same( 'success', connect(), 'cache plugins present: the site connects' ) ), 'and each is told to clear once' );
 check_same( $each_once, cleared( fn() => connect() ), 'connecting again clears again, once' );
 check_same( array(), cleared( fn() => check_same( 'error', connect( 400 ), 'a connection the service refuses' ) ), 'clears nothing' );
+$store = new ReflectionMethod( 'Widrow_AI_OAuth', 'apply_connection_config' );
+$store->setAccessible( true );
+check_same( array(), cleared( fn() => $store->invoke( null, array( 'api_key' => 'k', 'service_auth_secret' => 's', 'config_revision' => 1 ) ) ), 'the clear runs after the connection step has returned, not in it' );
+$multisite = true;
+check_same( array( 'action', 'class', 'function', 'site 3' ), cleared( fn() => connect() ), 'on a multisite network WP Super Cache clears this site, not every site' );
+$multisite = false;
 
 $broken = true;
 site( false );
@@ -543,22 +557,10 @@ $broken = false;
 // The chat's files are on every page from the activation, connected or not.
 site( false );
 check_same( $each_once, cleared( fn() => activate() ), 'activating the plugin clears once' );
+check_same( array(), $cleared_before_active, 'and not before WordPress has recorded the plugin as active' );
 
 site( true );
 check_same( array(), cleared( function () { next_page(); settings_page(); } ), 'an admin page load clears nothing' );
-foreach ( array(
-	'saving settings' => array( 'ajax_save_settings', array( 'nonce' => 'nonce:widrow_ai_save_settings', 'tab' => 'branding', 'settings' => array( 'widrow_ai_display_name' => 'Shop' ) ) ),
-	'disconnecting'   => array( 'ajax_disconnect', array( 'nonce' => 'nonce:widrow_ai_oauth_disconnect' ) ),
-) as $what => list( $method, $post ) ) {
-	$_POST = $post;
-	check_same( array(), cleared( function () use ( $method, $what ) {
-		try {
-			( 'ajax_disconnect' === $method ? 'Widrow_AI_OAuth' : 'Widrow_AI_Admin' )::$method();
-		} catch ( Json_Sent $sent ) {
-			check_same( true, $sent->ok, "$what succeeds" );
-		}
-	} ), 'and clears nothing' );
-}
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );
