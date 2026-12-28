@@ -183,6 +183,10 @@ const CAPS_REGISTRY = array(
 		'class' => 'system',
 		'why'   => 'PKCE verifier lifetime — a security timing window.',
 	),
+	'includes/class-widrow-ai-oauth.php::START_TOKEN_TTL' => array(
+		'class' => 'system',
+		'why'   => 'Start token lifetime — a security timing window; the portal refuses an expired token and says what to do.',
+	),
 	'includes/class-widrow-ai-page-context.php::TERMS_CAP' => array(
 		'class' => 'system',
 		'why'   => 'Per-pageview context payload bound on the anonymous hot path. Honest note: it stops collecting silently — inherent to context assembly, there is no caller to refuse.',
