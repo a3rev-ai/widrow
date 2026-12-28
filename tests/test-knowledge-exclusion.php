@@ -30,6 +30,8 @@ function get_post_meta( int $id, string $k, bool $single = true ) {
 function update_post_meta( int $id, string $k, $v ): bool {
 	global $_wp_test_post_meta;
 	$_wp_test_post_meta[ $id ][ $k ] = $v;
+	// WordPress fires added_post_meta / updated_post_meta here; the class listens to both.
+	Widrow_AI_Knowledge_Exclusion::on_exclusion_meta_write( 1, $id, $k, $v );
 	return true;
 }
 function register_post_meta( string $pt, string $k, array $a ): bool { return true; }
@@ -91,6 +93,20 @@ if ( ! function_exists( 'clean_post_cache' ) ) {
 	function clean_post_cache( $id ) {}
 }
 
+// WP-Cron, for the real sync signal: one pending event per hook.
+global $_wp_test_cron_scheduled;
+$_wp_test_cron_scheduled = array();
+function wp_next_scheduled( string $hook ) {
+	global $_wp_test_cron_scheduled;
+	return in_array( $hook, $_wp_test_cron_scheduled, true );
+}
+function wp_schedule_single_event( int $timestamp, string $hook ): bool {
+	global $_wp_test_cron_scheduled;
+	$_wp_test_cron_scheduled[] = $hook;
+	return true;
+}
+
+require_once __DIR__ . '/../includes/class-widrow-ai-sync-nudge.php';
 require_once __DIR__ . '/../includes/class-widrow-ai-knowledge-exclusion.php';
 
 $pass = 0;
@@ -270,6 +286,19 @@ $assert(
 	( $_wp_test_tracked_exclusions[0][2] ?? null ) === false,
 	'meta-delete → excluded=false (re-included)'
 );
+
+// 8. A bulk change of many items sends one sync signal, in both directions.
+$ids                    = range( 801, 850 );
+$_wp_test_caps          = array_fill_keys( $ids, true );
+$_wp_test_get_post_type = array_fill_keys( $ids, 'product' );
+foreach ( array( Widrow_AI_Knowledge_Exclusion::BULK_EXCLUDE, Widrow_AI_Knowledge_Exclusion::BULK_INCLUDE ) as $action ) {
+	$_wp_test_cron_scheduled = array();
+	Widrow_AI_Knowledge_Exclusion::handle_bulk_actions( 'https://e.test', $action, $ids );
+	$assert(
+		$_wp_test_cron_scheduled === array( Widrow_AI_Sync_Nudge::CRON_HOOK ),
+		"{$action}: fifty items schedule one sync signal"
+	);
+}
 
 echo "\n=== Results: {$pass} passed, {$fail} failed ===\n";
 exit( $fail > 0 ? 1 : 0 );

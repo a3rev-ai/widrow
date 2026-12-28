@@ -146,6 +146,11 @@ class Widrow_AI_Knowledge_Exclusion {
 		if ( 'product' === $post_type && class_exists( 'Widrow_AI_Cache' ) ) {
 			Widrow_AI_Cache::on_product_changed();
 		}
+
+		// The bulk action writes only the meta, so no save hook sends the sync signal.
+		if ( class_exists( 'Widrow_AI_Sync_Nudge' ) ) {
+			Widrow_AI_Sync_Nudge::schedule_nudge();
+		}
 	}
 
 	/**

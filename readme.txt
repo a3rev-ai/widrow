@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 12.1.6
+Stable tag: 12.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,9 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 12.1.7 - 2026-12-28 =
+* Fix - Excluding or including items in Digital Employee knowledge with the bulk action on a list now takes effect as quickly as ticking the box on an item does.
 
 = 12.1.6 - 2026-12-24 =
 * Tweak - The plugin's screens and messages say Widrow where they said DEF: "your Widrow Partner", "Widrow Admin". The bulk actions on post lists use the same words as the checkbox: "Exclude from Digital Employee knowledge".
