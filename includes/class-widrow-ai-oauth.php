@@ -452,6 +452,8 @@ final class Widrow_AI_OAuth {
 			return self::redirect_response( $redirect );
 		}
 
+		Widrow_AI_Cache::clear_page_cache();
+
 		// Success — redirect to admin with success message.
 		$redirect = add_query_arg( array(
 			'def_oauth' => 'success',

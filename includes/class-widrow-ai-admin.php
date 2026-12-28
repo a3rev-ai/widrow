@@ -736,12 +736,17 @@ final class Widrow_AI_Admin {
 				break;
 			case 'ready':
 				$counts    = self::read_counts( (array) ( $status['items_by_type'] ?? array() ) );
-				$assistant = Widrow_AI_Tools::get_customer_assistant_name() ?: __( 'Your assistant', 'widrow-ai' );
+				$name      = Widrow_AI_Tools::get_customer_assistant_name();
+				$assistant = $name ?: __( 'Your assistant', 'widrow-ai' );
 				$text      = '' === $counts
 					/* translators: %s: the assistant's name. */
 					? sprintf( __( 'Your website has been read. %s is ready to answer your visitors.', 'widrow-ai' ), $assistant )
 					/* translators: 1: what was read, e.g. "12 pages and 5 posts". 2: the assistant's name. */
 					: sprintf( __( 'Your website has been read: %1$s. %2$s is ready to answer your visitors.', 'widrow-ai' ), $counts, $assistant );
+				$text     .= ' ' . ( $name
+					/* translators: %s: the assistant's name. */
+					? sprintf( __( "If you cannot see %s on your website, clear your website's cache.", 'widrow-ai' ), $name )
+					: __( "If you cannot see your assistant on your website, clear your website's cache.", 'widrow-ai' ) );
 				return array( 'before' => $text . ' ', 'link' => __( 'Open your website', 'widrow-ai' ), 'url' => home_url(), 'after' => '' );
 			case 'failed':
 				/* translators: %s: the link "Tenant Portal". */

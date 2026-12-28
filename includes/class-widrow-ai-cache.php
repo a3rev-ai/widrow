@@ -66,6 +66,56 @@ final class Widrow_AI_Cache {
 	}
 
 	/**
+	 * Clear the site's page cache, through the public entry of each page-cache plugin
+	 * present, so that saved pages without the chat are not served to visitors. Whatever
+	 * a cache plugin throws or prints stays here: the caller always carries on.
+	 *
+	 * @return void
+	 * @since 12.1.9
+	 */
+	public static function clear_page_cache(): void {
+		$calls = array_filter(
+			array(
+				'rocket_clean_domain',       // WP Rocket, and AccelerateWP, which is built from it.
+				'w3tc_flush_posts',          // W3 Total Cache: its page cache only.
+				'wpfc_clear_all_cache',      // WP Fastest Cache.
+				'sg_cachepress_purge_cache', // SiteGround Speed Optimizer.
+				'comet_cache::clear',        // Comet Cache.
+			),
+			'is_callable'
+		);
+		if ( function_exists( 'wp_cache_clear_cache' ) ) {
+			// WP Super Cache: on a network it clears every site unless it is given one.
+			$calls[] = static function () {
+				wp_cache_clear_cache( is_multisite() ? get_current_blog_id() : 0 );
+			};
+		}
+		foreach ( array(
+			'litespeed_purge_all',            // LiteSpeed Cache.
+			'cache_enabler_clear_site_cache', // Cache Enabler.
+			'wphb_clear_page_cache',          // Hummingbird.
+			'breeze_clear_all_cache',         // Breeze.
+		) as $action ) {
+			if ( has_action( $action ) ) {
+				$calls[] = static function () use ( $action ) {
+					do_action( $action );
+				};
+			}
+		}
+
+		foreach ( $calls as $call ) {
+			ob_start();
+			try {
+				call_user_func( $call );
+			} catch ( \Throwable $e ) {
+				unset( $e ); // The Connection tab tells the person to clear the cache if the chat cannot be seen.
+			} finally {
+				ob_end_clean();
+			}
+		}
+	}
+
+	/**
 	 * Get cached data or execute callback and cache the result.
 	 *
 	 * @param string   $cache_key The cache key.
