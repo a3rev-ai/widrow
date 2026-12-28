@@ -203,6 +203,12 @@ if ( ! function_exists( 'sanitize_key' ) ) {
 	}
 }
 
+if ( ! function_exists( 'has_action' ) ) {
+	function has_action( string $hook ): bool {
+		return false;
+	}
+}
+
 if ( ! function_exists( 'get_current_user_id' ) ) {
 	function get_current_user_id(): int {
 		global $_wp_test_current_user;

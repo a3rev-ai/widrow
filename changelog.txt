@@ -1,5 +1,8 @@
 *** Widrow AI Changelog ***
 
+= 12.1.9 - 2026/12/29 =
+* Fix - After you connect, the chat shows for your visitors straight away on sites that use a page cache: the plugin clears the cache once, and the Connection tab says what to do if it still cannot be seen.
+
 = 12.1.8 - 2026/12/28 =
 * Tweak - Starting free from the Connection tab now tells Widrow that the request came from this website.
 

@@ -4,7 +4,7 @@ Tags: ai, chat, digital employee, ai assistant, customer support
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 12.1.8
+Stable tag: 12.1.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,9 @@ Chat messages, user display name, session context, and the visitor's IP address 
 4. Admin Settings — Branding, Chat Settings, Escalation, and Connection tabs
 
 == Changelog ==
+
+= 12.1.9 - 2026-12-29 =
+* Fix - After you connect, the chat shows for your visitors straight away on sites that use a page cache: the plugin clears the cache once, and the Connection tab says what to do if it still cannot be seen.
 
 = 12.1.8 - 2026-12-28 =
 * Tweak - Starting free from the Connection tab now tells Widrow that the request came from this website.

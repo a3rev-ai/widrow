@@ -581,6 +581,8 @@ final class Widrow_AI_OAuth {
 		// (mirrors ajax_disconnect; without this it would linger up to 24h).
 		delete_transient( Widrow_AI_Encryption::TRANSIENT_ENCRYPTION_ERROR );
 
+		Widrow_AI_Cache::clear_page_cache();
+
 		return true;
 	}
 

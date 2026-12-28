@@ -4,7 +4,7 @@
  * plugin is activated, opens first while the site is not connected and says a
  * business can start free; the button's link carries a token the site signs; after
  * connecting, one line says the website is being read and then that the assistant is
- * ready.
+ * ready. Activating and connecting (12.1.9) each clear the site's page cache once.
  *
  * The activation handler, the settings page and the AJAX handler are the shipped
  * ones, under stubs; the service's answers are canned.
@@ -57,8 +57,17 @@ class WP_User {
 	public function has_cap( string $cap ): bool { return true; }
 	public function exists(): bool { return true; }
 }
-class WP_Error {}
-class WP_REST_Request {}
+class WP_Error {
+	private $message;
+	public function __construct( string $code = '', string $message = '' ) { $this->message = $message; }
+	public function get_error_message(): string { return $this->message; }
+}
+class WP_REST_Request {
+	private $params;
+	public function __construct( array $params = array() ) { $this->params = $params; }
+	public function get_param( string $key ) { return $this->params[ $key ] ?? null; }
+	public function get_query_params(): array { return $this->params; }
+}
 class WP_REST_Response {
 	public $location;
 	public $data;
@@ -91,6 +100,12 @@ function delete_option( string $key ): bool {
 function get_site_option( string $key, $default = false ) { return $default; }
 function delete_site_option( string $key ): bool { return true; }
 function add_action( string $hook, $callback, ...$rest ): void { $GLOBALS['hooks'][ $hook ][] = $callback; }
+function has_action( string $hook ): bool { return ! empty( $GLOBALS['hooks'][ $hook ] ); }
+function do_action( string $hook, ...$args ): void {
+	foreach ( $GLOBALS['hooks'][ $hook ] ?? array() as $callback ) {
+		$callback( ...$args );
+	}
+}
 function add_filter( ...$args ): void {}
 function apply_filters( string $hook, $value ) { return $value; }
 function add_shortcode( ...$args ): void {}
@@ -121,6 +136,10 @@ function wp_remote_get( string $url, array $args = array() ) {
 	$GLOBALS['asked'][] = array( $url, $args );
 	return $GLOBALS['engine'];
 }
+function wp_remote_post( string $url, array $args = array() ) { return $GLOBALS['exchange']; }
+function wp_validate_auth_cookie( string $cookie = '', string $scheme = '' ) { return 1; }
+function get_userdata( int $id ): WP_User { return new WP_User( $id ); }
+function get_settings_errors(): array { return array(); }
 function wp_remote_retrieve_response_code( $r ) { return is_array( $r ) ? $r['code'] : ''; }
 function wp_remote_retrieve_body( $r ): string { return is_array( $r ) ? $r['body'] : ''; }
 function get_post_type_object( string $type ) {
@@ -404,6 +423,7 @@ function status( string $state, int $done = 0, array $by_type = array() ): array
 echo "[the status line]\n";
 site( true );
 $portal = 'https://defho.ai/t/shop';
+$see    = "If you cannot see Ada on your website, clear your website's cache.";
 $open   = '[Open your website](https://test.example.com)';
 update_option( Widrow_AI_OAuth::OPTION_TENANT_PORTAL_URL, $portal );
 
@@ -417,12 +437,12 @@ foreach ( array(
 	array( status( 'reading' ), false, true, 'Reading your website…' ),
 	array( status( 'reading', 1 ), false, true, 'Reading your website… 1 item so far.' ),
 	array( status( 'reading', 12 ), false, true, 'Reading your website… 12 items so far.' ),
-	array( status( 'ready', 47, array( 'page' => 12, 'product' => 30, 'post' => 5 ) ), false, false, "Your website has been read: 12 pages, 30 products and 5 posts. Ada is ready to answer your visitors. $open" ),
-	array( status( 'ready', 32, array( 'page' => 1, 'product' => 30, 'post' => 1 ) ), false, false, "Your website has been read: 1 page, 30 products and 1 post. Ada is ready to answer your visitors. $open" ),
-	array( status( 'ready', 9, array( 'woo' => 4, 'case' => 3, 'faq' => 2 ) ), false, false, "Your website has been read: 4 WooCommerce products, 3 case studies and 2 FAQs. Ada is ready to answer your visitors. $open" ),
-	array( status( 'ready', 5, array( 'page' => 0, 'post' => 5 ) ), false, false, "Your website has been read: 5 posts. Ada is ready to answer your visitors. $open" ),
-	array( status( 'ready', 9, array( 'faq' => 4, 'case' => 3, $img => 2 ) ), false, false, "Your website has been read: 4 FAQs, 3 case studies and 2 $img. Ada is ready to answer your visitors. $open" ),
-	array( status( 'ready', 0, array( 'page' => 0 ) ), false, false, "Your website has been read. Ada is ready to answer your visitors. $open" ),
+	array( status( 'ready', 47, array( 'page' => 12, 'product' => 30, 'post' => 5 ) ), false, false, "Your website has been read: 12 pages, 30 products and 5 posts. Ada is ready to answer your visitors. $see $open" ),
+	array( status( 'ready', 32, array( 'page' => 1, 'product' => 30, 'post' => 1 ) ), false, false, "Your website has been read: 1 page, 30 products and 1 post. Ada is ready to answer your visitors. $see $open" ),
+	array( status( 'ready', 9, array( 'woo' => 4, 'case' => 3, 'faq' => 2 ) ), false, false, "Your website has been read: 4 WooCommerce products, 3 case studies and 2 FAQs. Ada is ready to answer your visitors. $see $open" ),
+	array( status( 'ready', 5, array( 'page' => 0, 'post' => 5 ) ), false, false, "Your website has been read: 5 posts. Ada is ready to answer your visitors. $see $open" ),
+	array( status( 'ready', 9, array( 'faq' => 4, 'case' => 3, $img => 2 ) ), false, false, "Your website has been read: 4 FAQs, 3 case studies and 2 $img. Ada is ready to answer your visitors. $see $open" ),
+	array( status( 'ready', 0, array( 'page' => 0 ) ), false, false, "Your website has been read. Ada is ready to answer your visitors. $see $open" ),
 	array( status( 'failed' ), true, false, "Your website has not been fully read. Open your [Tenant Portal]($portal) to see what went wrong and start it again." ),
 	array( status( 'none' ), true, true, 'Starting to read your website…' ),
 	array( status( 'none' ), false, false, "Your website has not been read yet. You can start it in your [Tenant Portal]($portal)." ),
@@ -443,7 +463,7 @@ check_same( 'site-key', $asked[0][1]['headers']['X-DEF-API-Key'], "with the site
 
 set_transient( 'widrow_ai_customer_assistant_name', array( 'name' => '', 'credit' => null ) );
 answers( '{"state":"ready"}' );
-check_same( "Your website has been read. Your assistant is ready to answer your visitors. $open", reads( ask()->data ), 'no name held and no counts sent' );
+check_same( "Your website has been read. Your assistant is ready to answer your visitors. If you cannot see your assistant on your website, clear your website's cache. $open", reads( ask()->data ), 'no name held and no counts sent' );
 
 foreach ( array( 404, 401, 500 ) as $code ) {
 	answers( status( 'ready' ), $code );
@@ -465,6 +485,80 @@ check_same( array( false, 403 ), array( ask()->ok, ask()->status ), 'a person wi
 site( false );
 check_same( array( false, null ), array( ask()->ok, ask()->data ), 'a site that is not connected: no line' );
 check_same( array(), $asked, 'and the service is asked nothing in any of these' );
+
+// ── The page cache ──────────────────────────────────────────────────────
+/** Starts and completes a connection; the outcome the browser is sent back with. */
+function connect( int $code = 200 ): string {
+	$GLOBALS['exchange'] = array(
+		'code' => $code,
+		'body' => json_encode( array( 'api_key' => 'k', 'service_auth_secret' => 's', 'config_revision' => 1 ) ),
+	);
+	$state = start_link()['state'];
+	$sent  = Widrow_AI_OAuth::handle_callback( new WP_REST_Request( array( 'code' => 'c', 'state' => $state ) ) );
+	parse_str( (string) parse_url( $sent->location, PHP_URL_QUERY ), $query );
+	return $query['def_oauth'];
+}
+/** What was cleared while $do ran. */
+function cleared( callable $do ): array {
+	$GLOBALS['cleared'] = array();
+	$do();
+	return $GLOBALS['cleared'];
+}
+
+echo "[the page cache]\n";
+site( false );
+check_same( array(), cleared( fn() => check_same( 'success', connect(), 'no cache plugin: the site connects' ) ), 'and nothing is called' );
+
+$broken = false;
+if ( true ) { // Declared here and not earlier: until now no cache plugin was present.
+	function rocket_clean_domain(): void {
+		$GLOBALS['cleared'][] = 'function';
+		if ( $GLOBALS['broken'] ) {
+			echo 'Warning: output from a cache plugin';
+			throw new Error( 'a cache plugin failed' );
+		}
+	}
+	class comet_cache {
+		public static function clear(): void { $GLOBALS['cleared'][] = 'class'; }
+	}
+}
+add_action( 'litespeed_purge_all', function () { $GLOBALS['cleared'][] = 'action'; } );
+$each_once = array( 'function', 'class', 'action' );
+
+site( false );
+check_same( $each_once, cleared( fn() => check_same( 'success', connect(), 'cache plugins present: the site connects' ) ), 'and each is told to clear once' );
+check_same( $each_once, cleared( fn() => connect() ), 'connecting again clears again, once' );
+check_same( array(), cleared( fn() => check_same( 'error', connect( 400 ), 'a connection the service refuses' ) ), 'clears nothing' );
+
+$broken = true;
+site( false );
+ob_start();
+$told    = cleared( function () use ( &$outcome ) { $outcome = connect(); } );
+$printed = ob_get_clean();
+check_same( array( 'success', $each_once ), array( $outcome, $told ), 'a cache plugin that throws: the site still connects, and the others are still told' );
+check_same( '', $printed, 'and what it printed goes nowhere' );
+check_same( true, Widrow_AI_OAuth::is_oauth_connected(), 'and the connection is held' );
+$broken = false;
+
+// The chat's files are on every page from the activation, connected or not.
+site( false );
+check_same( $each_once, cleared( fn() => activate() ), 'activating the plugin clears once' );
+
+site( true );
+check_same( array(), cleared( function () { next_page(); settings_page(); } ), 'an admin page load clears nothing' );
+foreach ( array(
+	'saving settings' => array( 'ajax_save_settings', array( 'nonce' => 'nonce:widrow_ai_save_settings', 'tab' => 'branding', 'settings' => array( 'widrow_ai_display_name' => 'Shop' ) ) ),
+	'disconnecting'   => array( 'ajax_disconnect', array( 'nonce' => 'nonce:widrow_ai_oauth_disconnect' ) ),
+) as $what => list( $method, $post ) ) {
+	$_POST = $post;
+	check_same( array(), cleared( function () use ( $method, $what ) {
+		try {
+			( 'ajax_disconnect' === $method ? 'Widrow_AI_OAuth' : 'Widrow_AI_Admin' )::$method();
+		} catch ( Json_Sent $sent ) {
+			check_same( true, $sent->ok, "$what succeeds" );
+		}
+	} ), 'and clears nothing' );
+}
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );

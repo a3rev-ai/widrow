@@ -244,6 +244,8 @@ final class Widrow_AI {
 		if ( 'plugins.php' === ( $GLOBALS['pagenow'] ?? '' ) && 'activate' === ( $_REQUEST['action'] ?? '' ) && ! is_network_admin() ) {
 			update_option( 'widrow_ai_activated_by', get_current_user_id() );
 		}
+		// The chat's files are on the site's pages from now on, connected or not.
+		Widrow_AI_Cache::clear_page_cache();
 	}
 
 	/**
