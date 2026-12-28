@@ -1,5 +1,8 @@
 *** Widrow AI Changelog ***
 
+= 12.1.8 - 2026/12/28 =
+* Tweak - Starting free from the Connection tab now tells Widrow that the request came from this website.
+
 = 12.1.7 - 2026/12/28 =
 * Fix - Excluding or including items in Digital Employee knowledge with the bulk action on a list now takes effect as quickly as ticking the box on an item does.
 

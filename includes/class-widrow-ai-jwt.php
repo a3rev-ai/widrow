@@ -105,14 +105,6 @@ final class Widrow_AI_JWT {
 	 * @version 0.1.0
 	 */
 	public static function issue_token( array $claims, int $ttl_seconds = 300 ): string {
-		$keys = get_option( WIDROW_AI_OPTION_KEYS );
-		if ( ! is_array( $keys ) || empty( $keys['private'] ) ) {
-			self::ensure_keys_exist();
-			$keys = get_option( WIDROW_AI_OPTION_KEYS );
-		}
-		if ( empty( $keys['private'] ) ) {
-			return '';
-		}
 		$now     = time();
 		$payload = array_merge(
 			$claims,
@@ -123,7 +115,25 @@ final class Widrow_AI_JWT {
 				'jti' => wp_generate_uuid4(),
 			)
 		);
-		$header  = array(
+		return self::sign_claims( $payload );
+	}
+
+	/**
+	 * Sign exactly the given claims with the site's key.
+	 *
+	 * @param array $payload The token's claims.
+	 * @return string The token, or '' when the site cannot sign.
+	 */
+	public static function sign_claims( array $payload ): string {
+		$keys = get_option( WIDROW_AI_OPTION_KEYS );
+		if ( ! is_array( $keys ) || empty( $keys['private'] ) ) {
+			self::ensure_keys_exist();
+			$keys = get_option( WIDROW_AI_OPTION_KEYS );
+		}
+		if ( empty( $keys['private'] ) || ! function_exists( 'openssl_sign' ) ) {
+			return '';
+		}
+		$header = array(
 			'alg' => 'RS256',
 			'typ' => 'JWT',
 			'kid' => $keys['kid'] ?? '',
@@ -136,7 +146,9 @@ final class Widrow_AI_JWT {
 		$signing_input  = $encoded_header . '.' . $encoded_body;
 		$private_key    = openssl_pkey_get_private( $keys['private'] );
 		$signature      = '';
-		openssl_sign( $signing_input, $signature, $private_key, OPENSSL_ALGO_SHA256 );
+		if ( ! $private_key || ! openssl_sign( $signing_input, $signature, $private_key, OPENSSL_ALGO_SHA256 ) ) {
+			return '';
+		}
 		$encoded_sig = self::b64url_encode( $signature );
 		return $signing_input . '.' . $encoded_sig;
 	}

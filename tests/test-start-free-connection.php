@@ -2,8 +2,9 @@
 /**
  * Starting free from the Connection tab (12.1.3): the tab opens once after the
  * plugin is activated, opens first while the site is not connected and says a
- * business can start free; after connecting, one line says the website is being
- * read and then that the assistant is ready.
+ * business can start free; the button's link carries a token the site signs; after
+ * connecting, one line says the website is being read and then that the assistant is
+ * ready.
  *
  * The activation handler, the settings page and the AJAX handler are the shipped
  * ones, under stubs; the service's answers are canned.
@@ -48,6 +49,10 @@ class WP_User {
 	public $ID           = 1;
 	public $display_name = 'Admin';
 	public $first_name   = '';
+	public $user_login     = 'admin';
+	public $user_firstname = '';
+	public $user_email     = 'admin@site.example';
+	public $roles          = array( 'administrator' );
 	public function __construct( int $id = 1 ) { $this->ID = $id; }
 	public function has_cap( string $cap ): bool { return true; }
 	public function exists(): bool { return true; }
@@ -56,7 +61,9 @@ class WP_Error {}
 class WP_REST_Request {}
 class WP_REST_Response {
 	public $location;
-	public function __construct( $data = null, int $status = 200 ) {}
+	public $data;
+	public function __construct( $data = null, int $status = 200 ) { $this->data = $data; }
+	public function set_headers( array $headers ): void {}
 	public function header( string $name, string $value ): void { $this->location = $value; }
 }
 $wpdb = new class() {
@@ -127,6 +134,7 @@ function get_post_type_object( string $type ) {
 	);
 	return isset( $names[ $type ] ) ? (object) array( 'labels' => (object) array( 'name' => $names[ $type ][0], 'singular_name' => $names[ $type ][1] ) ) : null;
 }
+function get_site_url(): string { return 'https://test.example.com/wp'; } // Not home_url(): WordPress in its own folder.
 function rest_url( string $path = '' ): string { return 'https://site.example/wp-json/' . $path; }
 function admin_url( string $path = '' ): string { return 'https://site.example/wp-admin/' . $path; }
 function add_query_arg( array $args, string $url ): string {
@@ -209,6 +217,28 @@ function next_page(): ?string {
 		}
 	}
 	return null;
+}
+
+/** The parameters of the link the Connection tab's button opens. */
+function start_link(): array {
+	$_POST = array( 'nonce' => 'nonce:widrow_ai_oauth_start' );
+	try {
+		Widrow_AI_OAuth::ajax_start_oauth();
+	} catch ( Json_Sent $sent ) {
+		parse_str( (string) parse_url( $sent->data['redirect_url'], PHP_URL_QUERY ), $params );
+		return $params;
+	}
+	throw new LogicException( 'no answer' );
+}
+
+// This file runs itself again with PHP's OpenSSL functions off (see "the start link").
+if ( 'without-openssl' === ( $argv[1] ?? '' ) ) {
+	site( false );
+	$links = array( array_keys( start_link() ) );
+	update_option( WIDROW_AI_OPTION_KEYS, array( 'private' => 'held', 'public' => 'held', 'kid' => 'held' ) );
+	$links[] = array_keys( start_link() );
+	echo json_encode( $links );
+	exit( 0 );
 }
 
 $tab = 'https://site.example/wp-admin/admin.php?page=widrow-ai#connection';
@@ -316,6 +346,43 @@ check_same( 'Connected to Widrow.', trim( strip_tags( (string) ob_get_clean() ) 
 $oauth = file_get_contents( WIDROW_AI_PLUGIN_DIR . 'includes/class-widrow-ai-oauth.php' );
 check_same( 1, preg_match_all( "/admin_url\( 'admin\.php\?page=widrow-ai#connection' \)/", $oauth ), 'the return address opens the Connection tab' );
 check_same( 0, preg_match_all( "/admin\.php\?page=widrow-ai'/", $oauth ), 'and no return address is without it' );
+
+// ── The start link ──────────────────────────────────────────────────────
+function token_part( string $token, int $index ): array {
+	return json_decode( base64_decode( strtr( explode( '.', $token )[ $index ], '-_', '+/' ) ), true );
+}
+
+echo "[the start link]\n";
+site( false );
+_wp_test_seed_rsa_keys();
+$token = start_link()['start_token'] ?? '';
+check_same( 3, count( explode( '.', $token ) ), 'the link carries a start token' );
+if ( '' !== $token ) {
+	list( $head, $body, $signature ) = explode( '.', $token );
+	$jwk    = Widrow_AI_Tools::rest_get_jwks()->data['keys'][0];
+	$to_pem = new ReflectionMethod( 'Widrow_AI_JWT', 'jwk_to_pem' );
+	$to_pem->setAccessible( true );
+	check_same( 1, openssl_verify( "$head.$body", base64_decode( strtr( $signature, '-_', '+/' ) ), $to_pem->invoke( null, $jwk ), OPENSSL_ALGO_SHA256 ), 'it verifies against the published key' );
+
+	$chat = Widrow_AI_Tools::rest_issue_context_token()->data['token'];
+	check_same( array( 'alg' => 'RS256', 'typ' => 'JWT', 'kid' => $jwk['kid'] ), token_part( $token, 0 ), 'its header names the published key' );
+	check_same( token_part( $chat, 0 ), token_part( $token, 0 ), "and is the chat token's header" );
+
+	$claims = token_part( $token, 1 );
+	check_same( array( 'iss', 'aud', 'iat', 'exp' ), array_keys( $claims ), 'four claims and nothing else' );
+	check_same( array( token_part( $chat, 1 )['iss'], 'widrow-start' ), array( $claims['iss'], $claims['aud'] ), "the site's address as the chat token writes it, and its own audience" );
+	check_same( true, abs( time() - $claims['iat'] ) <= 5, 'issued now' );
+	check_same( 1800, $claims['exp'] - $claims['iat'], 'good for 30 minutes' );
+	check_same( WIDROW_AI_AUDIENCE, token_part( $chat, 1 )['aud'], "a chat token's audience is another" );
+}
+
+$as_before = array( 'response_type', 'client_id', 'redirect_uri', 'state', 'code_challenge', 'code_challenge_method' );
+update_option( WIDROW_AI_OPTION_KEYS, array( 'private' => 'damaged', 'public' => 'damaged', 'kid' => 'x' ) );
+check_same( $as_before, array_keys( start_link() ), 'a key that cannot sign: the link is built without the token' );
+
+$off = 'openssl_pkey_new,openssl_pkey_get_private,openssl_sign';
+exec( escapeshellarg( PHP_BINARY ) . " -d disable_functions=$off " . escapeshellarg( __FILE__ ) . ' without-openssl 2>&1', $output );
+check_same( json_encode( array( $as_before, $as_before ) ), implode( "\n", $output ), 'no OpenSSL, with and without a key held: the same, and no error' );
 
 // ── The status line ─────────────────────────────────────────────────────
 function ask( array $post = array() ): Json_Sent {

@@ -51,6 +51,11 @@ final class Widrow_AI_OAuth {
 	private const PKCE_TTL = 300;
 
 	/**
+	 * Start token lifetime in seconds (30 minutes: time to fill in the start form).
+	 */
+	private const START_TOKEN_TTL = 1800;
+
+	/**
 	 * Option key for the connected DEFHO site URL.
 	 */
 	public const OPTION_DEFHO_SITE_URL = 'widrow_ai_oauth_defho_url';
@@ -279,6 +284,20 @@ final class Widrow_AI_OAuth {
 			'code_challenge'        => $code_challenge,
 			'code_challenge_method' => 'S256',
 		);
+
+		// Shows the portal that this website opened the link. Left out when the site cannot sign.
+		$now         = time();
+		$start_token = Widrow_AI_JWT::sign_claims(
+			array(
+				'iss' => get_site_url(),
+				'aud' => 'widrow-start',
+				'iat' => $now,
+				'exp' => $now + self::START_TOKEN_TTL,
+			)
+		);
+		if ( '' !== $start_token ) {
+			$params['start_token'] = $start_token;
+		}
 
 		$authorize_url = $defho_url . '/oauth/authorize?' . http_build_query( $params );
 
